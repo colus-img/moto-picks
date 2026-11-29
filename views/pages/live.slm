@@ -1,0 +1,4 @@
+h2 ライブスコア
+div hx-get="/fragments/live?race=1" hx-trigger="every 5s" hx-swap="innerHTML"
+  ul
+    li 読み込み中...
