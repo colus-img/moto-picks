@@ -6,6 +6,10 @@ import type { Plugin } from 'vite'
 const require = createRequire(import.meta.url)
 const vmRuntimePath = require.resolve('slm-neo/dist/slm-vm-browser.js')
 
+if (typeof slm?.template?.src !== 'function') {
+  throw new Error('slm-neo export shape changed: expected default export with template.src(source, { useAsync })')
+}
+
 export async function transformSlm(source: string): Promise<string> {
   const fnSrc = slm.template.src(source, { useAsync: true })
   const vmRuntime = await readFile(vmRuntimePath, 'utf8')

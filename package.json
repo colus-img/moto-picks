@@ -5,13 +5,14 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --noEmit && vitest run",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
     "hono": "4.13.23",
     "htmx.org": "2.0.11",
-    "slm-neo": "github:colus-img/slm-neo"
+    "slm-neo": "github:colus-img/slm-neo#dd9969d701bb794e6bd489e3a28a22e69bb23de8"
   },
   "devDependencies": {
     "@hono/vite-build": "1.11.1",
