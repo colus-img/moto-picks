@@ -7,6 +7,7 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run",
+    "verify": "npm run typecheck && npm test && npm run build",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply motogp-pick-local --local",
     "deploy": "wrangler deploy"
@@ -15,7 +16,7 @@
     "drizzle-orm": "^0.45.4",
     "hono": "4.13.23",
     "htmx.org": "2.0.11",
-    "slm-neo": "github:colus-img/slm-neo#dd9969d701bb794e6bd489e3a28a22e69bb23de8"
+    "slm-neo": "git+https://github.com/colus-img/slm-neo.git#dd9969d701bb794e6bd489e3a28a22e69bb23de8"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
