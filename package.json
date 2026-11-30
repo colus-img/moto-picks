@@ -7,9 +7,12 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply motogp-pick-local --local",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "hono": "4.13.23",
     "htmx.org": "2.0.11",
     "slm-neo": "github:colus-img/slm-neo#dd9969d701bb794e6bd489e3a28a22e69bb23de8"
@@ -19,6 +22,7 @@
     "@hono/vite-build": "1.11.1",
     "@hono/vite-dev-server": "0.26.1",
     "@types/node": "20",
+    "drizzle-kit": "^0.31.11",
     "stylus": "0.64.0",
     "typescript": "5",
     "vite": "8",
