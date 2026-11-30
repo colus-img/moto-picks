@@ -54,7 +54,11 @@ export async function request<T>(
 
   const cb = await readCircuit(env)
   if (cb.until > Date.now()) {
-    if (cached) return schema.parse(JSON.parse(cached))
+    if (cached) {
+      try { return schema.parse(JSON.parse(cached)) } catch (e) {
+        throw new MotoGPApiError(`schema mismatch (cached): ${path}`, e)
+      }
+    }
     throw new MotoGPApiError('circuit breaker open and no cached data')
   }
 

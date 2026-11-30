@@ -33,4 +33,20 @@ describe('request', () => {
     expect(result).toEqual([{ id: 's1', year: 2026 }])
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('ブレーカー開放中に壊れたキャッシュは MotoGPApiError を投げる', async () => {
+    const path = '/results/seasons'
+    const get = vi.fn(async (key: string) =>
+      key === `motogp:circuit-breaker`
+        ? JSON.stringify({ failures: 3, until: Date.now() + 60000 })
+        : JSON.stringify([{ id: 1 }]),
+    )
+    const localEnv = { CACHE: { get, put: vi.fn(async () => {}) } } as unknown as Env
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const promise = request(localEnv, path, schema, { ttl: 60 })
+    await expect(promise).rejects.toBeInstanceOf(MotoGPApiError)
+    await expect(promise).rejects.not.toBeInstanceOf(z.ZodError)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })
