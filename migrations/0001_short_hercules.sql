@@ -1,0 +1,1 @@
+ALTER TABLE `riders` ADD `is_overridden` integer DEFAULT false NOT NULL;

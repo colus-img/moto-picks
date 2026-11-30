@@ -38,6 +38,7 @@ export const riders = sqliteTable('riders', {
   name: text('name').notNull(),
   teamId: text('team_id'),
   isAbsent: integer('is_absent', { mode: 'boolean' }).notNull().default(false),
+  isOverridden: integer('is_overridden', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const teams = sqliteTable('teams', {
