@@ -4,6 +4,7 @@ import layout from '../views/layout.slm'
 import home from '../views/pages/home.slm'
 import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
+import admin from './routes/admin.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
 
 export interface Env {
@@ -30,5 +31,7 @@ app.get('/fragments/live', async (c) => {
 app.get('/races/:id/live', async (c) => {
   return c.html(await render(livePage, { id: c.req.param('id') }, layout))
 })
+
+app.route('/admin', admin)
 
 export default app
