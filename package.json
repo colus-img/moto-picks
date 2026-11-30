@@ -15,6 +15,7 @@
     "slm-neo": "github:colus-img/slm-neo#dd9969d701bb794e6bd489e3a28a22e69bb23de8"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
     "@hono/vite-build": "1.11.1",
     "@hono/vite-dev-server": "0.26.1",
     "@types/node": "20",

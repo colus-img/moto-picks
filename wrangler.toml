@@ -1,0 +1,12 @@
+name = "motogp-pick"
+main = "dist/index.js"
+compatibility_date = "2026-11-30"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "motogp-pick-local"
+database_id = "local"
+
+[[kv_namespaces]]
+binding = "CACHE"
+id = "local"

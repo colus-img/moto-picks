@@ -4,6 +4,12 @@ import layout from '../views/layout.slm'
 import home from '../views/pages/home.slm'
 import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
+import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
+
+export interface Env {
+  DB: D1Database
+  CACHE: KVNamespace
+}
 
 const app = new Hono()
 
