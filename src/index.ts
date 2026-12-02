@@ -5,7 +5,10 @@ import home from '../views/pages/home.slm'
 import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
 import admin from './routes/admin.js'
+import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
+
+export { scheduled }
 
 export interface Env {
   DB: D1Database
@@ -13,6 +16,8 @@ export interface Env {
 }
 
 const app = new Hono()
+
+Object.assign(app, { scheduled })
 
 app.get('/', async (c) => {
   const body = await render(home, {}, layout)

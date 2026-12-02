@@ -1,9 +1,9 @@
 import type { Env } from '../index.js'
-import { syncSchedule } from '../lib/sync/seasons.js'
+import { syncAll } from '../lib/sync/all.js'
 
-export default {
-  async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
-    const summary = await syncSchedule(env)
-    console.log('[sync]', JSON.stringify(summary))
-  },
+export async function scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
+  const summary = await syncAll(env)
+  console.log('[sync]', JSON.stringify(summary))
 }
+
+export default { scheduled }
