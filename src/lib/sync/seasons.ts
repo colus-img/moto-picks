@@ -6,6 +6,18 @@ import { normalizeSessionKind } from '../api/normalize.js'
 import { calculateDeadline } from './schedule.js'
 import type { SyncSummary } from './types.js'
 
+type SessionLike = { id?: string; shortname?: string; type?: string; dateStart?: string }
+
+export function fp1Start(sessions: readonly SessionLike[]): string | undefined {
+  const fp1 = sessions.find((s) => {
+    const name = (s.shortname ?? '').toLowerCase()
+    const type = (s.type ?? '').toLowerCase()
+    return name.includes('fp1') || name.includes('practice 1') ||
+      type.includes('fp1') || type.includes('practice 1')
+  })
+  return fp1?.dateStart
+}
+
 export async function syncSchedule(env: Env): Promise<SyncSummary> {
   const db = getDb(env)
   const summary: SyncSummary = []
@@ -32,9 +44,11 @@ export async function syncSchedule(env: Env): Promise<SyncSummary> {
     let ok = 0
     for (const e of eventList) {
       const list = await getSessions(env, e.id, category.id)
+      const practiceStart = fp1Start(list)
       for (const s of list) {
         const kind = normalizeSessionKind(s)
-        const deadline = calculateDeadline(kind, s.dateStart ?? '')
+        const start = kind === 'sprint' && practiceStart ? practiceStart : s.dateStart ?? ''
+        const deadline = calculateDeadline(kind, start)
         await db.insert(sessions).values({
           id: s.id, eventId: e.id, kind, deadlineAt: deadline ?? '',
         }).onConflictDoUpdate({ target: sessions.id, set: { kind, deadlineAt: deadline ?? '' } })

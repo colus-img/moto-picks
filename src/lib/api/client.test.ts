@@ -49,4 +49,27 @@ describe('request', () => {
     await expect(promise).rejects.not.toBeInstanceOf(z.ZodError)
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('500 の後リトライして 200 の JSON を返す', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('[]', { status: 500 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: 's1', year: 2026 }]), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await request(env, '/results/seasons', schema, { ttl: 60 })
+    expect(result).toEqual([{ id: 's1', year: 2026 }])
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('CACHE.put に opts.ttl を expirationTtl として渡す', async () => {
+    const put = vi.fn(async () => {})
+    const localEnv = { CACHE: { get: vi.fn(async () => null), put } } as unknown as Env
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response(JSON.stringify([{ id: 's1', year: 2026 }]), { status: 200 })))
+    await request(localEnv, '/results/seasons', schema, { ttl: 123 })
+    expect(put).toHaveBeenCalledWith(
+      'motogp:/results/seasons',
+      JSON.stringify([{ id: 's1', year: 2026 }]),
+      { expirationTtl: 123 },
+    )
+  })
 })
