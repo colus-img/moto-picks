@@ -4,21 +4,28 @@ import { matchPastEvent, syncHistory, type EventRef } from './history.js'
 import { getClassification, getSessions } from '../api/results.js'
 import { seasons, events, sessions, riders, raceResults } from '../../../db/schema.js'
 
-const dbMock = vi.hoisted(() => ({
-  insert: vi.fn(() => ({
-    values: vi.fn(() => ({
-      onConflictDoUpdate: vi.fn(async () => undefined),
-      onConflictDoNothing: vi.fn(async () => undefined),
+const dbMock = vi.hoisted(() => {
+  const valuesRows: unknown[] = []
+  return {
+    valuesRows,
+    insert: vi.fn(() => ({
+      values: vi.fn((row: unknown) => {
+        valuesRows.push(row)
+        return {
+          onConflictDoUpdate: vi.fn(async () => undefined),
+          onConflictDoNothing: vi.fn(async () => undefined),
+        }
+      }),
     })),
-  })),
-  select: vi.fn(() => ({
-    from: vi.fn(() => ({
-      where: vi.fn(() => ({
-        get: vi.fn(async () => undefined),
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({
+          get: vi.fn(async () => undefined),
+        })),
       })),
     })),
-  })),
-}))
+  }
+})
 
 vi.mock('../../../db/client.js', () => ({ getDb: () => dbMock }))
 vi.mock('../api/results.js', () => ({
@@ -88,6 +95,7 @@ describe('syncHistory', () => {
     vi.mocked(getSessions).mockClear()
     vi.mocked(getClassification).mockClear()
     dbMock.insert.mockClear()
+    dbMock.valuesRows.length = 0
 
     const summary = await syncHistory(env, targets)
 
@@ -97,7 +105,23 @@ describe('syncHistory', () => {
     expect(dbMock.insert).toHaveBeenCalledWith(sessions)
     expect(dbMock.insert).toHaveBeenCalledWith(riders)
     expect(dbMock.insert).toHaveBeenCalledWith(raceResults)
+    const rows = dbMock.valuesRows as Record<string, unknown>[]
+    expect(rows.find((r) => 'position' in r)).toMatchObject({ position: 1, awardedPoints: 25 })
+    expect(rows.find((r) => 'kind' in r)).toMatchObject({ kind: 'other' })
     expect(put).toHaveBeenCalledTimes(1)
     expect(put).toHaveBeenCalledWith('motogp:history:2025', expect.any(String))
+  })
+
+  it('保存結果が無い年は KV フラグを立てず失敗扱いにする', async () => {
+    const get = vi.fn(async () => null)
+    const put = vi.fn(async () => undefined)
+    const env = { CACHE: { get, put }, DB: {} } as unknown as Env
+    vi.mocked(getSessions).mockResolvedValueOnce([])
+    vi.mocked(getClassification).mockClear()
+
+    const summary = await syncHistory(env, targets)
+
+    expect(summary[0].failed).toBeGreaterThanOrEqual(1)
+    expect(put).not.toHaveBeenCalled()
   })
 })

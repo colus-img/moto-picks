@@ -44,6 +44,7 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
       continue
     }
     try {
+      const savedBefore = ok
       await db.insert(seasons).values({ id: year.season.id, year: year.season.year })
         .onConflictDoUpdate({ target: seasons.id, set: { year: year.season.year } })
       for (const e of year.events) {
@@ -84,7 +85,8 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
           ok++
         }
       }
-      await env.CACHE.put(flag, new Date().toISOString())
+      if (ok === savedBefore) failed++
+      else await env.CACHE.put(flag, new Date().toISOString())
     } catch {
       failed++
     }

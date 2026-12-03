@@ -37,6 +37,17 @@ describe('syncAll', () => {
     expect(mocks.history).toHaveBeenCalledWith(env, targets)
   })
 
+  it('1 ステップが失敗しても後続ステップを実行する', async () => {
+    mocks.schedule.mockRejectedValueOnce(new Error('boom'))
+
+    const summary = await syncAll(env)
+
+    expect(summary.map((s) => s.step)).toEqual(['seasons', 'riders', 'history'])
+    expect(summary[0]).toMatchObject({ ok: 0, failed: 1 })
+    expect(mocks.riders).toHaveBeenCalled()
+    expect(mocks.history).toHaveBeenCalled()
+  })
+
   it('targets 解決失敗時は後続を実行しない', async () => {
     mocks.resolveTargets.mockRejectedValueOnce(new Error('boom'))
     const summary = await syncAll(env)
