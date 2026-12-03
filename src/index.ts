@@ -7,6 +7,8 @@ import livePage from '../views/pages/live.slm'
 import admin from './routes/admin.js'
 import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
+import { getLiveTiming } from './lib/api/live.js'
+import { liveHeader, normalizeLiveTiming } from './lib/live/standings.js'
 
 export { scheduled }
 
@@ -15,7 +17,7 @@ export interface Env {
   CACHE: KVNamespace
 }
 
-const app = new Hono()
+const app = new Hono<{ Bindings: Env }>()
 
 Object.assign(app, { scheduled })
 
@@ -26,11 +28,12 @@ app.get('/', async (c) => {
 
 app.get('/fragments/live', async (c) => {
   const race = c.req.query('race') ?? ''
-  const items = [
-    { name: 'Rider A', points: 25 },
-    { name: 'Rider B', points: 20 },
-  ]
-  return c.html(await live({ race, items }))
+  try {
+    const raw = await getLiveTiming(c.env)
+    return c.html(await live({ race, items: normalizeLiveTiming(raw), header: liveHeader(raw, race) }))
+  } catch {
+    return c.html(await live({ race, items: [], header: liveHeader(undefined, race) }))
+  }
 })
 
 app.get('/races/:id/live', async (c) => {
