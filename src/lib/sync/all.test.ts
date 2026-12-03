@@ -1,12 +1,23 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import type { Env } from '../../index.js'
+import type { SyncTargets } from './targets.js'
+
+const targets: SyncTargets = {
+  current: { id: 'season-1', year: 2026 },
+  category: { id: 'cat-1', name: 'MotoGP' },
+  events: [{ id: 'event-1', seasonId: 'season-1', name: 'GP', dateStart: '2026-05-01T00:00:00Z' }],
+  nextEvent: { id: 'event-1', seasonId: 'season-1', name: 'GP', dateStart: '2026-05-01T00:00:00Z' },
+  past: [],
+}
 
 const mocks = vi.hoisted(() => ({
+  resolveTargets: vi.fn(async () => targets),
   schedule: vi.fn(async () => [{ step: 'seasons', ok: 1, failed: 0 }]),
   riders: vi.fn(async () => [{ step: 'riders', ok: 1, failed: 0 }]),
   history: vi.fn(async () => [{ step: 'history', ok: 1, failed: 0 }]),
 }))
 
+vi.mock('./targets.js', () => ({ resolveTargets: mocks.resolveTargets }))
 vi.mock('./seasons.js', () => ({ syncSchedule: mocks.schedule }))
 vi.mock('./riders.js', () => ({ syncRiders: mocks.riders }))
 vi.mock('./history.js', () => ({ syncHistory: mocks.history }))
@@ -18,21 +29,18 @@ const env = { DB: {} as Env['DB'], CACHE: {} as Env['CACHE'] } as Env
 describe('syncAll', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('空 ID の riders/history はスキップしつつ順に進む', async () => {
+  it('実 ID を渡して順に実行する', async () => {
     const summary = await syncAll(env)
     expect(summary.map((s) => s.step)).toEqual(['seasons', 'riders', 'history'])
-    expect(summary[1]).toEqual({ step: 'riders', ok: 0, failed: 0, error: 'skipped: no event/category id' })
-    expect(summary[2]).toEqual({ step: 'history', ok: 0, failed: 0, error: 'skipped: no event/category id' })
-    expect(mocks.schedule).toHaveBeenCalledTimes(1)
-    expect(mocks.riders).not.toHaveBeenCalled()
-    expect(mocks.history).not.toHaveBeenCalled()
+    expect(mocks.schedule).toHaveBeenCalledWith(env, targets)
+    expect(mocks.riders).toHaveBeenCalledWith(env, 'event-1', 'cat-1', 2026)
+    expect(mocks.history).toHaveBeenCalledWith(env, targets)
   })
 
-  it('ステップが失敗しても次のステップへ進む', async () => {
-    mocks.schedule.mockRejectedValueOnce(new Error('boom'))
+  it('targets 解決失敗時は後続を実行しない', async () => {
+    mocks.resolveTargets.mockRejectedValueOnce(new Error('boom'))
     const summary = await syncAll(env)
-    expect(summary[0]).toEqual({ step: 'seasons', ok: 0, failed: 1, error: 'Error: boom' })
-    expect(summary[1].step).toBe('riders')
-    expect(summary[2].step).toBe('history')
+    expect(summary).toEqual([{ step: 'targets', ok: 0, failed: 1, error: 'Error: boom' }])
+    expect(mocks.schedule).not.toHaveBeenCalled()
   })
 })

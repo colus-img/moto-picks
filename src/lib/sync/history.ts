@@ -31,17 +31,7 @@ export function matchPastEvent(
   })
 }
 
-export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncSummary>
-export async function syncHistory(env: Env, eventId: string, categoryId: string): Promise<SyncSummary>
-export async function syncHistory(
-  env: Env,
-  targetsOrEventId: SyncTargets | string,
-  _categoryId?: string,
-): Promise<SyncSummary> {
-  if (typeof targetsOrEventId === 'string') {
-    return [{ step: 'history', ok: 0, failed: 0, error: 'skipped: legacy event/category id' }]
-  }
-  const targets = targetsOrEventId
+export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncSummary> {
   const db = getDb(env)
   let ok = 0
   let failed = 0

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Env } from '../../index.js'
 import { matchPastEvent, syncHistory, type EventRef } from './history.js'
 import { getClassification, getSessions } from '../api/results.js'
+import { seasons, events, sessions, riders, raceResults } from '../../../db/schema.js'
 
 const dbMock = vi.hoisted(() => ({
   insert: vi.fn(() => ({
@@ -80,17 +81,23 @@ describe('syncHistory', () => {
     expect(getClassification).not.toHaveBeenCalled()
   })
 
-  it('旧 eventId/categoryId 呼び出しは API を呼ばずスキップする', async () => {
+  it('初回は D1 に全テーブル保存し KV フラグを立てる', async () => {
+    const get = vi.fn(async () => null)
     const put = vi.fn(async () => undefined)
-    const env = { CACHE: { get: vi.fn(async () => null), put }, DB: {} } as unknown as Env
+    const env = { CACHE: { get, put }, DB: {} } as unknown as Env
     vi.mocked(getSessions).mockClear()
+    vi.mocked(getClassification).mockClear()
+    dbMock.insert.mockClear()
 
-    const summary = await syncHistory(env, '', '')
+    const summary = await syncHistory(env, targets)
 
-    expect(summary).toEqual([{
-      step: 'history', ok: 0, failed: 0, error: 'skipped: legacy event/category id',
-    }])
-    expect(getSessions).not.toHaveBeenCalled()
-    expect(put).not.toHaveBeenCalled()
+    expect(summary).toEqual([{ step: 'history', ok: 1, failed: 0 }])
+    expect(dbMock.insert).toHaveBeenCalledWith(seasons)
+    expect(dbMock.insert).toHaveBeenCalledWith(events)
+    expect(dbMock.insert).toHaveBeenCalledWith(sessions)
+    expect(dbMock.insert).toHaveBeenCalledWith(riders)
+    expect(dbMock.insert).toHaveBeenCalledWith(raceResults)
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(put).toHaveBeenCalledWith('motogp:history:2025', expect.any(String))
   })
 })
