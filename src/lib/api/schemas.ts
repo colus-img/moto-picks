@@ -32,3 +32,29 @@ export const sessionArraySchema = z.array(sessionSchema)
 export const classificationArraySchema = z.array(classificationItemSchema)
 export const riderArraySchema = z.array(riderSchema)
 export const teamArraySchema = z.array(teamSchema)
+
+const liveRiderSchema = z.object({
+  order: z.number().optional(),
+  rider_id: z.number().or(z.string()).optional(),
+  rider_number: z.string().or(z.number()).optional(),
+  pos: z.number().optional(),
+  rider_shortname: z.string().optional(),
+  rider_name: z.string().optional(),
+  rider_surname: z.string().optional(),
+  gap_first: z.string().optional(),
+  num_lap: z.number().optional(),
+}).passthrough()
+
+export const liveTimingSchema = z.object({
+  head: z.object({
+    circuit_name: z.string().optional(),
+    event_tv_name: z.string().optional(),
+    session_shortname: z.string().optional(),
+    session_status_id: z.string().optional(),
+    session_status_name: z.string().optional(),
+    date_formated: z.string().optional(),
+  }).passthrough(),
+  rider: z.record(z.string(), liveRiderSchema).optional(),
+}).passthrough()
+
+export type LiveTiming = z.infer<typeof liveTimingSchema>

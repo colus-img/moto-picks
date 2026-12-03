@@ -1,8 +1,6 @@
 import type { Env } from '../../index.js'
 import { request } from './client.js'
-import { z } from 'zod'
-
-const liveSchema = z.array(z.object({ position: z.number(), riderId: z.string() }).passthrough())
+import { liveTimingSchema } from './schemas.js'
 
 export const getLiveTiming = (env: Env) =>
-  request(env, '/timing-gateway/livetiming-lite', liveSchema, { ttl: 60 })
+  request(env, '/timing-gateway/livetiming-lite', liveTimingSchema, { ttl: 60 })
