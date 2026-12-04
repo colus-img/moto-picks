@@ -8,7 +8,7 @@ describe('db schema', () => {
     expect(names).toEqual([
       'users', 'seasons', 'events', 'sessions', 'circuits', 'riders',
       'teams', 'predictions', 'race_results', 'user_scores',
-      'ai_predictions', 'transfer_codes', 'auth_users', 'auth_sessions',
+      'ai_predictions', 'transfer_codes',
     ])
   })
 

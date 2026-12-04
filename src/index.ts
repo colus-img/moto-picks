@@ -15,6 +15,7 @@ export { scheduled }
 export interface Env {
   DB: D1Database
   CACHE: KVNamespace
+  AUTH_SECRET: string
 }
 
 const app = new Hono<{ Bindings: Env }>()

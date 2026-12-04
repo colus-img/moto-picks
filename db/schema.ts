@@ -5,6 +5,7 @@ export const users = sqliteTable('users', {
   isAnonymous: integer('is_anonymous', { mode: 'boolean' }).notNull().default(true),
   username: text('username').notNull(),
   createdAt: integer('created_at').notNull(),
+  consentedAt: integer('consented_at'),
 })
 
 export const seasons = sqliteTable('seasons', {
@@ -82,17 +83,4 @@ export const transferCodes = sqliteTable('transfer_codes', {
   codeHash: text('code_hash').notNull(),
   expiresAt: integer('expires_at').notNull(),
   usedAt: integer('used_at'),
-})
-
-export const authUsers = sqliteTable('auth_users', {
-  id: text('id').primaryKey(),
-  email: text('email'),
-  isAnonymous: integer('is_anonymous', { mode: 'boolean' }).notNull().default(true),
-  createdAt: integer('created_at').notNull(),
-})
-
-export const authSessions = sqliteTable('auth_sessions', {
-  id: text('id').primaryKey(),
-  userId: text('user_id').notNull().references(() => authUsers.id),
-  expiresAt: integer('expires_at').notNull(),
 })
