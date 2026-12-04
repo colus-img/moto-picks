@@ -5,6 +5,10 @@ import home from '../views/pages/home.slm'
 import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
 import admin from './routes/admin.js'
+import authRoutes from './routes/auth.js'
+import meRoutes from './routes/me.js'
+import consentRoutes from './routes/consent.js'
+import { createAuthMiddleware } from './lib/auth/session.js'
 import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
 import { getLiveTiming } from './lib/api/live.js'
@@ -21,6 +25,11 @@ export interface Env {
 const app = new Hono<{ Bindings: Env }>()
 
 Object.assign(app, { scheduled })
+
+app.use('*', async (c, next) => {
+  if (!c.env?.AUTH_SECRET) return next()
+  return createAuthMiddleware(() => c.env.AUTH_SECRET)(c, next)
+})
 
 app.get('/', async (c) => {
   const body = await render(home, {}, layout)
@@ -42,5 +51,8 @@ app.get('/races/:id/live', async (c) => {
 })
 
 app.route('/admin', admin)
+app.route('/api/auth', authRoutes)
+app.route('/me', meRoutes)
+app.route('/consent', consentRoutes)
 
 export default app
