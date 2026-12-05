@@ -30,12 +30,16 @@ app.get('/me/rank', async (c) => {
   if (!session.userId) return c.text('unauthorized', 401)
   const db = getDb(c.env)
   const mine = await db.select().from(userScores).where(eq(userScores.userId, session.userId)).get()
-  const all = await db.select().from(userScores).orderBy(desc(userScores.totalPoints))
-  const rank = all.findIndex((s) => s.totalPoints === (mine?.totalPoints ?? 0)) + 1
+  if (!mine) return c.json({ rank: null, totalPoints: 0, hitCount: 0 })
+  const all = await db.select({
+    username: users.username, totalPoints: userScores.totalPoints,
+  }).from(userScores).innerJoin(users, eq(userScores.userId, users.id))
+    .orderBy(desc(userScores.totalPoints), users.username)
+  const rank = all.findIndex((s) => s.totalPoints === mine.totalPoints) + 1
   const scores = await db.select().from(predictionScores).where(eq(predictionScores.userId, session.userId))
   return c.json({
     rank: rank || null,
-    totalPoints: mine?.totalPoints ?? 0,
+    totalPoints: mine.totalPoints,
     hitCount: scores.reduce((sum, s) => sum + s.hitCount, 0),
   })
 })
