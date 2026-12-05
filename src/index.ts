@@ -8,6 +8,8 @@ import admin from './routes/admin.js'
 import authRoutes from './routes/auth.js'
 import meRoutes from './routes/me.js'
 import consentRoutes from './routes/consent.js'
+import predictions from './routes/predictions.js'
+import deadline from './routes/deadline.js'
 import { createAuthMiddleware } from './lib/auth/session.js'
 import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
@@ -54,5 +56,7 @@ app.route('/admin', admin)
 app.route('/api/auth', authRoutes)
 app.route('/me', meRoutes)
 app.route('/consent', consentRoutes)
+app.route('/api', predictions)
+app.route('/api/sessions', deadline)
 
 export default app

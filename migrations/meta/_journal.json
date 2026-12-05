@@ -22,6 +22,13 @@
       "when": 1796406777420,
       "tag": "0002_old_tattoo",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796445579211,
+      "tag": "0003_ambitious_stature",
+      "breakpoints": true
     }
   ]
 }

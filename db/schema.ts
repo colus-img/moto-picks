@@ -25,6 +25,7 @@ export const sessions = sqliteTable('sessions', {
   eventId: text('event_id').notNull().references(() => events.id),
   kind: text('kind').notNull(),
   deadlineAt: text('deadline_at').notNull(),
+  resultFinalizedAt: integer('result_finalized_at'),
 })
 
 export const circuits = sqliteTable('circuits', {
@@ -54,7 +55,22 @@ export const predictions = sqliteTable('predictions', {
   secondRiderId: text('second_rider_id').notNull(),
   thirdRiderId: text('third_rider_id').notNull(),
   updatedAt: integer('updated_at').notNull(),
+  createdAt: integer('created_at').notNull(),
 }, (t) => [uniqueIndex('predictions_user_session_unique').on(t.userId, t.sessionId)])
+
+export const predictionScores = sqliteTable('prediction_scores', {
+  userId: text('user_id').notNull().references(() => users.id),
+  sessionId: text('session_id').notNull().references(() => sessions.id),
+  points: integer('points').notNull(),
+  hitCount: integer('hit_count').notNull().default(0),
+  updatedAt: integer('updated_at').notNull(),
+}, (t) => [uniqueIndex('prediction_scores_user_session_unique').on(t.userId, t.sessionId)])
+
+export const aiScores = sqliteTable('ai_scores', {
+  sessionId: text('session_id').notNull().references(() => sessions.id),
+  points: integer('points').notNull(),
+  hitCount: integer('hit_count').notNull().default(0),
+}, (t) => [uniqueIndex('ai_scores_session_unique').on(t.sessionId)])
 
 export const raceResults = sqliteTable('race_results', {
   sessionId: text('session_id').notNull().references(() => sessions.id),
