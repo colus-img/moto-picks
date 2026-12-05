@@ -1,4 +1,7 @@
 import { Hono } from 'hono'
+import { eq } from 'drizzle-orm'
+import { getDb } from '../db/client.js'
+import { users, predictionScores } from '../db/schema.js'
 import { render } from './lib/render.js'
 import layout from '../views/layout.slm'
 import home from '../views/pages/home.slm'
@@ -10,6 +13,10 @@ import meRoutes from './routes/me.js'
 import consentRoutes from './routes/consent.js'
 import predictions from './routes/predictions.js'
 import deadline from './routes/deadline.js'
+import ranking from './routes/ranking.js'
+import adminResults from './routes/adminResults.js'
+import adminAi from './routes/adminAi.js'
+import { getAiPrediction } from './lib/scoring/ai.js'
 import { createAuthMiddleware } from './lib/auth/session.js'
 import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
@@ -58,5 +65,27 @@ app.route('/me', meRoutes)
 app.route('/consent', consentRoutes)
 app.route('/api', predictions)
 app.route('/api/sessions', deadline)
+app.route('/api', ranking)
+app.route('/admin/results', adminResults)
+app.route('/admin', adminAi)
+
+app.get('/api/compare/:sessionId', async (c) => {
+  const ai = await getAiPrediction(c.env, c.req.param('sessionId'))
+  if (!ai) return c.json({ compared: false, ai: null, users: [] })
+  const db = getDb(c.env)
+  const rows = await db.select({
+    username: users.username, points: predictionScores.points, hitCount: predictionScores.hitCount,
+  }).from(predictionScores).innerJoin(users, eq(predictionScores.userId, users.id))
+    .where(eq(predictionScores.sessionId, c.req.param('sessionId')))
+  const classified = rows.map((r) => ({
+    ...r,
+    beatsAi: ai.points !== null && r.points > ai.points,
+  }))
+  return c.json({
+    compared: ai.points !== null,
+    ai: { points: ai.points, hitCount: ai.hitCount, rationale: ai.rationale },
+    users: classified,
+  })
+})
 
 export default app
