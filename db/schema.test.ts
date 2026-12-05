@@ -7,7 +7,7 @@ describe('db schema', () => {
     const names = Object.values(schema).map((table) => getTableConfig(table as never).name)
     expect(names).toEqual([
       'users', 'seasons', 'events', 'sessions', 'circuits', 'riders',
-      'teams', 'predictions', 'race_results', 'user_scores',
+      'teams', 'predictions', 'prediction_scores', 'ai_scores', 'race_results', 'user_scores',
       'ai_predictions', 'transfer_codes',
     ])
   })
