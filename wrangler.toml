@@ -12,4 +12,4 @@ binding = "CACHE"
 id = "local"
 
 [triggers]
-crons = ["0 3 * * *"]
+crons = ["0 3 * * *", "* * * * *"]
