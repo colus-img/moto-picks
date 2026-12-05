@@ -25,12 +25,20 @@ app.post('/otp/issue', async (c) => {
 })
 
 app.post('/otp/claim', async (c) => {
-  const body = await c.req.json<{ id: string; otp: string }>()
+  let body: { id: string; otp: string }
+  try {
+    body = await c.req.json<{ id: string; otp: string }>()
+  } catch {
+    return c.text('invalid body', 400)
+  }
+  if (!body.id || !/^\d{6}$/.test(body.otp)) return c.text('invalid body', 400)
   const ip = hashIp(c.req.header('cf-connecting-ip') ?? 'unknown')
   if (!await checkRate(c.env, `otp:ip:${ip}`, 5, 900, 900)) return c.text('too many requests', 429)
+  if (!await checkRate(c.env, `otp:id:${body.id}`, 5, 900, 900)) return c.text('too many requests', 429)
   const result = await claimOtp(getDb(c.env), body.id, body.otp)
   if (!result) {
-    await recordFailure(c.env, `otp:ip:${ip}`, 900)
+    await recordFailure(c.env, `otp:ip:${ip}`, 900, 900)
+    await recordFailure(c.env, `otp:id:${body.id}`, 900, 900)
     return c.text('invalid otp', 401)
   }
   const session = c.get('session')

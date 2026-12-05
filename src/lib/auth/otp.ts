@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import { transferCodes } from '../../../db/schema.js'
 import type { getDb } from '../../../db/client.js'
 
@@ -31,12 +31,15 @@ export async function claimOtp(
   const rows = await db
     .select()
     .from(transferCodes)
-    .where(and(eq(transferCodes.userId, id)))
+    .where(eq(transferCodes.userId, id))
   const now = Date.now()
   const hash = await sha256(otp)
   for (const row of rows) {
     if (row.usedAt || row.expiresAt < now || row.codeHash !== hash) continue
-    await db.update(transferCodes).set({ usedAt: now }).where(eq(transferCodes.userId, id))
+    await db
+      .update(transferCodes)
+      .set({ usedAt: now })
+      .where(and(eq(transferCodes.userId, id), eq(transferCodes.codeHash, hash), isNull(transferCodes.usedAt)))
     return { userId: row.userId }
   }
   return null

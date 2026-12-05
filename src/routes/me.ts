@@ -19,7 +19,12 @@ const BANNED = ['admin', 'motogp', '公式']
 app.patch('/', async (c) => {
   const session = c.get('session')
   if (!session.userId) return c.text('unauthorized', 401)
-  const { username } = await c.req.json<{ username: string }>()
+  let username: string
+  try {
+    ;({ username } = await c.req.json<{ username: string }>())
+  } catch {
+    return c.text('invalid body', 400)
+  }
   if (!username || username.length > 24 || BANNED.some((w) => username.toLowerCase().includes(w))) {
     return c.text('invalid username', 400)
   }

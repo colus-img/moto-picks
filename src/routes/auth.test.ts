@@ -48,4 +48,17 @@ describe('auth routes', () => {
     }, env)
     expect((await res.json() as { userId: string }).userId).toBe('u1')
   })
+  it('不正な JSON は 400 を返す', async () => {
+    const res = await app.request('/otp/claim', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: '{broken',
+    }, env)
+    expect(res.status).toBe(400)
+  })
+  it('6桁以外の OTP は 400 を返す', async () => {
+    const res = await app.request('/otp/claim', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'u1', otp: 'abc' }),
+    }, env)
+    expect(res.status).toBe(400)
+  })
 })

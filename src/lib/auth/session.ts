@@ -1,5 +1,4 @@
 import { CookieStore, sessionMiddleware } from 'hono-sessions'
-import type { Env } from '../../index.js'
 
 export type AuthSessionData = { userId?: string }
 
