@@ -6,16 +6,32 @@ import { issueOtp, claimOtp } from '../lib/auth/otp.js'
 import { checkRate, recordFailure } from '../lib/auth/rateLimit.js'
 import { hashIp } from '../lib/auth/session.js'
 import type { AuthSessionData } from '../lib/auth/session.js'
+import { verifyTurnstileToken } from '../lib/auth/turnstile.js'
 
 const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()
 
+async function extractTurnstileToken(c: { req: { header: (n: string) => string | undefined; json: <T>() => Promise<T> } }) {
+  const header = c.req.header('x-turnstile-token')
+  if (header) return header
+  try {
+    const body = await c.req.json<{ turnstileToken?: string }>()
+    return body?.turnstileToken
+  } catch {
+    return undefined
+  }
+}
+
 app.post('/anonymous', async (c) => {
+  const token = await extractTurnstileToken(c)
+  if (!await verifyTurnstileToken(c.env, token, c.req.header('cf-connecting-ip'))) return c.text('turnstile failed', 403)
   const session = c.get('session')
   const user = await ensureUser(getDb(c.env), session)
   return c.json({ id: user.id, username: user.username })
 })
 
 app.post('/otp/issue', async (c) => {
+  const token = await extractTurnstileToken(c)
+  if (!await verifyTurnstileToken(c.env, token, c.req.header('cf-connecting-ip'))) return c.text('turnstile failed', 403)
   const session = c.get('session')
   if (!session.userId) return c.text('unauthorized', 401)
   const ip = hashIp(c.req.header('cf-connecting-ip') ?? 'unknown')
