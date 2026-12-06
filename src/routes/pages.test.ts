@@ -1,0 +1,80 @@
+import { describe, expect, it, vi } from 'vitest'
+import { Hono } from 'hono'
+
+const nextSession = {
+  id: 's1',
+  deadlineAt: new Date(Date.now() + 60000).toISOString(),
+  kind: 'race',
+  resultFinalizedAt: null,
+}
+const riders = [{ id: 'r1', number: 33, name: 'Binder' }]
+const trendSessions = [{ ...nextSession, resultFinalizedAt: 1 }]
+const resultRows = [{ sessionId: 's1', riderId: 'r1', position: 1 }]
+
+vi.mock('../../db/client.js', () => ({
+  getDb: () => ({
+    select: () => ({
+      from: (table: Record<symbol, unknown>) => {
+        const name = String(table[Symbol.for('drizzle:Name')] ?? '')
+        if (name === 'riders') return { where: () => ({ orderBy: () => ({ all: async () => riders }) }) , orderBy: () => ({ all: async () => riders }) }
+        if (name === 'sessions') {
+          const limited = { get: async () => nextSession, all: async () => trendSessions }
+          return {
+            where: () => ({ orderBy: () => ({ limit: () => limited, all: async () => trendSessions }) }),
+            orderBy: () => ({ limit: () => limited, all: async () => trendSessions }),
+          }
+        }
+        if (name === 'race_results') return { all: async () => resultRows }
+        throw new Error(`unexpected table: ${name}`)
+      },
+    }),
+  }),
+}))
+
+import pages from './pages.js'
+
+const env = { DB: {}, CACHE: {}, AUTH_SECRET: 'x' } as never
+const req = (path: string) => new Hono().route('/', pages).request(path, {}, env)
+
+describe('pages', () => {
+  it('ダッシュボードは HTML を返す', async () => {
+    const res = await req('/')
+    const body = await res.text()
+    expect(res.status).toBe(200)
+    expect(body).toContain('<html')
+    expect(body).toContain('MotoPick3')
+  })
+
+  it('ピッカーは sticky 枠と Alpine を持つ', async () => {
+    const res = await req('/races/s1/predict')
+    const body = await res.text()
+    expect(body).toContain('x-data')
+    expect(body).toContain('sticky-picks')
+  })
+
+  it('ピッカーは3スロットと rider ボタン、正しい hidden name を持つ', async () => {
+    const body = await (await req('/races/s1/predict')).text()
+    expect(body).toContain('sessionId')
+    expect(body).toContain('name="first"')
+    expect(body).toContain('name="second"')
+    expect(body).toContain('name="third"')
+    expect(body).toContain('hx-request="json"')
+    expect(body).toContain('pick(')
+    expect(body).toContain('remove(')
+  })
+
+  it('分析画面は SSR の順位推移データを含む', async () => {
+    const body = await (await req('/races/s1/analysis')).text()
+    expect(body).toContain('<html')
+    expect(body).toContain('Binder')
+    expect(body).toContain('事前分析')
+  })
+
+  it('countdown 断片は HTML 断片のみを返す', async () => {
+    const res = await req('/fragments/countdown')
+    const body = await res.text()
+    expect(res.status).toBe(200)
+    expect(body).not.toContain('<html')
+    expect(body).toContain('race')
+  })
+})

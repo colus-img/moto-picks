@@ -1,2 +1,10 @@
 h1 MotoPick3
 p ファンメイドの非公式 MotoGP 予想ゲーム
+section
+  h2 次戦
+  div hx-get="/fragments/countdown" hx-trigger="every 1s" hx-swap="innerHTML"
+    p 読み込み中...
+  p
+    a href="/ranking" ランキング
+    a href="/races/current/predict" 予想する
+    a href="/races/current/analysis" 分析

@@ -4,7 +4,6 @@ import { getDb } from '../db/client.js'
 import { users, predictionScores } from '../db/schema.js'
 import { render } from './lib/render.js'
 import layout from '../views/layout.slm'
-import home from '../views/pages/home.slm'
 import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
 import admin from './routes/admin.js'
@@ -15,6 +14,7 @@ import consentRoutes from './routes/consent.js'
 import predictions from './routes/predictions.js'
 import deadline from './routes/deadline.js'
 import ranking from './routes/ranking.js'
+import pages from './routes/pages.js'
 import adminResults from './routes/adminResults.js'
 import adminAi from './routes/adminAi.js'
 import { getAiPrediction } from './lib/scoring/ai.js'
@@ -41,10 +41,7 @@ app.use('*', async (c, next) => {
   return createAuthMiddleware(() => c.env.AUTH_SECRET)(c, next)
 })
 
-app.get('/', async (c) => {
-  const body = await render(home, {}, layout)
-  return c.html(body)
-})
+app.route('/', pages)
 
 app.get('/fragments/live', async (c) => {
   const race = c.req.query('race') ?? ''

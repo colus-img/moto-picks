@@ -1,0 +1,4 @@
+- if session
+  p 次は ${ session.kind } — 締切まで ${ session.remainingSeconds } 秒
+- else
+  p 次の予想対象はありません

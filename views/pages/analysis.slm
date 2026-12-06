@@ -1,0 +1,19 @@
+h1 事前分析
+nav
+  a hx-get="/fragments/trend" hx-target="#analysis-body" 順位推移
+div id="analysis-body"
+  - if trend.sessions.length
+    table
+      thead
+        tr
+          th ライダー
+          - for s of trend.sessions
+            th ${ s.kind }
+      tbody
+        - for r of trend.riders
+          tr
+            td ${ r.name }
+            - for position of r.positions
+              td ${ position === null ? '—' : position }
+  - else
+    p 確定済みのセッションはまだありません
