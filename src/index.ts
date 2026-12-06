@@ -22,6 +22,7 @@ import adminResults from './routes/adminResults.js'
 import adminAi from './routes/adminAi.js'
 import { getAiPrediction } from './lib/scoring/ai.js'
 import { createAuthMiddleware } from './lib/auth/session.js'
+import { requireAdmin } from './lib/auth/admin.js'
 import { scheduled } from './crons/sync.js'
 import type { D1Database, KVNamespace } from '@cloudflare/workers-types'
 import { getLiveTiming } from './lib/api/live.js'
@@ -91,6 +92,8 @@ app.get('/races/:id/live', async (c) => {
   return c.html(await render(livePage, { id: c.req.param('id') }, layout))
 })
 
+app.use('/admin', requireAdmin)
+app.use('/admin/*', requireAdmin)
 app.route('/admin', admin)
 app.route('/api/auth', authRoutes)
 app.route('/api/me', meApi)

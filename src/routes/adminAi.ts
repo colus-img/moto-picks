@@ -4,13 +4,12 @@ import type { Env } from '../index.js'
 import { getDb } from '../../db/client.js'
 import { aiPredictions } from '../../db/schema.js'
 import { scoreAi } from '../lib/scoring/ai.js'
+import { recordAudit } from '../lib/auth/admin.js'
+import type { AuthSessionData } from '../lib/auth/session.js'
 
-const localOnly = (host: string) => /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)
-
-const ai = new Hono<{ Bindings: Env }>()
+const ai = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()
 
 ai.post('/ai-predictions', async (c) => {
-  if (!localOnly(c.req.header('host') ?? '')) return c.text('forbidden', 403)
   const body = await c.req.json<{
     sessionId: string
     first: string
@@ -39,6 +38,10 @@ ai.post('/ai-predictions', async (c) => {
     },
   })
   await scoreAi(c.env, body.sessionId, body.kind === 'sprint' ? 'sprint' : 'race')
+  const session = c.get('session') as AuthSessionData | undefined
+  if (session?.userId) {
+    await recordAudit(c.env, session.userId, 'ai.save', 'session', body.sessionId)
+  }
   return c.json({ ok: true })
 })
 

@@ -1,0 +1,23 @@
+h1 管理画面
+nav
+  a href="/admin/master" マスタデータ管理
+  a href="/admin/pre-race" 事前データ・AI予想入稿
+section
+  h2 最近の操作履歴
+  - if audits.length
+    table
+      thead
+        tr
+          th 日時
+          th 操作
+          th 対象
+          th 操作者
+      tbody
+        - for a of audits
+          tr
+            td ${ new Date(a.createdAt).toISOString() }
+            td ${ a.action }
+            td ${ a.targetType }/${ a.targetId ?? '' }
+            td ${ a.actorUserId }
+  - else
+    p 操作履歴はまだありません

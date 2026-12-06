@@ -1,13 +1,31 @@
 import { Hono } from 'hono'
+import { desc } from 'drizzle-orm'
 import type { Env } from '../index.js'
 import { syncAll } from '../lib/sync/all.js'
+import { recordAudit } from '../lib/auth/admin.js'
+import type { AuthSessionData } from '../lib/auth/session.js'
+import { getDb } from '../../db/client.js'
+import { adminAuditLogs } from '../../db/schema.js'
+import { render } from '../lib/render.js'
+import layout from '../../views/layout.slm'
+import adminPage from '../../views/pages/admin.slm'
 
-const app = new Hono<{ Bindings: Env }>()
+const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()
+
+app.get('/', async (c) => {
+  let audits: Array<typeof adminAuditLogs.$inferSelect> = []
+  try {
+    audits = await getDb(c.env).select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(20).all()
+  } catch { audits = [] }
+  return c.html(await render(adminPage, { audits }, layout))
+})
 
 app.post('/sync', async (c) => {
-  const host = c.req.header('host') ?? ''
-  if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) return c.text('forbidden', 403)
   const summary = await syncAll(c.env)
+  const session = c.get('session') as AuthSessionData | undefined
+  if (session?.userId) {
+    await recordAudit(c.env, session.userId, 'sync.run', 'sync', null, { steps: summary.length })
+  }
   return c.json(summary)
 })
 
