@@ -9,7 +9,8 @@ import live from '../views/fragments/live.slm'
 import livePage from '../views/pages/live.slm'
 import admin from './routes/admin.js'
 import authRoutes from './routes/auth.js'
-import meRoutes from './routes/me.js'
+import { meApi } from './routes/me.js'
+import uiData from './routes/uiData.js'
 import consentRoutes from './routes/consent.js'
 import predictions from './routes/predictions.js'
 import deadline from './routes/deadline.js'
@@ -61,7 +62,8 @@ app.get('/races/:id/live', async (c) => {
 
 app.route('/admin', admin)
 app.route('/api/auth', authRoutes)
-app.route('/me', meRoutes)
+app.route('/api', meApi)
+app.route('/api', uiData)
 app.route('/consent', consentRoutes)
 app.route('/api', predictions)
 app.route('/api/sessions', deadline)

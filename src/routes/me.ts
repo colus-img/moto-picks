@@ -32,4 +32,4 @@ app.patch('/', async (c) => {
   return c.json({ username })
 })
 
-export default app
+export const meApi = app
