@@ -70,7 +70,7 @@ app.get('/races/:id/predict', async (c) => {
   const sessionId = c.req.param('id')
   const db = getDb(c.env)
   const list = await db.select({ id: riders.id, name: riders.name })
-    .from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.id)).limit(20).all()
+    .from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.number), asc(riders.id)).limit(20).all()
   const session = c.get('session') as AuthSessionData | undefined
   const loggedIn = !!session?.userId
   let initial: Array<{ id: string; name: string } | null> = [null, null, null]

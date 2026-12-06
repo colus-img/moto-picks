@@ -45,9 +45,14 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
     }
     try {
       const savedBefore = ok
-      await db.insert(seasons).values({ id: year.season.id, year: year.season.year })
-        .onConflictDoUpdate({ target: seasons.id, set: { year: year.season.year } })
+      const existingSeason = await db.select().from(seasons).where(eq(seasons.id, year.season.id)).get()
+      if (!existingSeason?.isOverridden) {
+        await db.insert(seasons).values({ id: year.season.id, year: year.season.year })
+          .onConflictDoUpdate({ target: seasons.id, set: { year: year.season.year } })
+      }
       for (const e of year.events) {
+        const existingEvent = await db.select().from(events).where(eq(events.id, e.id)).get()
+        if (existingEvent?.isOverridden) continue
         await db.insert(events).values({
           id: e.id, seasonId: year.season.id, name: e.name, startDate: e.dateStart,
         }).onConflictDoUpdate({ target: events.id, set: { name: e.name, startDate: e.dateStart } })
@@ -61,6 +66,8 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
       for (const s of sessionList) {
         const kind = normalizeSessionKind(s)
         const deadline = calculateDeadline(kind, s.dateStart ?? '')
+        const existingSession = await db.select().from(sessions).where(eq(sessions.id, s.id)).get()
+        if (existingSession?.isOverridden) continue
         await db.insert(sessions).values({
           id: s.id, eventId: matched.id, kind, deadlineAt: deadline ?? '',
         }).onConflictDoUpdate({ target: sessions.id, set: { kind, deadlineAt: deadline ?? '' } })

@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm'
 import type { Env } from '../../index.js'
 import { getDb } from '../../../db/client.js'
 import { seasons, events, sessions } from '../../../db/schema.js'
@@ -27,12 +28,17 @@ export async function syncSchedule(env: Env, targets?: SyncTargets): Promise<Syn
     const { current, category } = targets
     const eventList = targets.events
     if (eventList.length === 0) throw new Error('no events')
-    await db.insert(seasons).values({ id: current.id, year: current.year })
-      .onConflictDoUpdate({ target: seasons.id, set: { year: current.year } })
+    const existingSeason = await db.select().from(seasons).where(eq(seasons.id, current.id)).get()
+    if (!existingSeason?.isOverridden) {
+      await db.insert(seasons).values({ id: current.id, year: current.year })
+        .onConflictDoUpdate({ target: seasons.id, set: { year: current.year } })
+    }
     summary.push({ step: 'seasons', ok: 1, failed: 0 })
     summary.push({ step: 'categories', ok: 1, failed: 0 })
 
     for (const e of eventList) {
+      const existingEvent = await db.select().from(events).where(eq(events.id, e.id)).get()
+      if (existingEvent?.isOverridden) continue
       await db.insert(events).values({ id: e.id, seasonId: current.id, name: e.name, startDate: e.dateStart })
         .onConflictDoUpdate({ target: events.id, set: { name: e.name, startDate: e.dateStart } })
     }
@@ -46,6 +52,8 @@ export async function syncSchedule(env: Env, targets?: SyncTargets): Promise<Syn
         const kind = normalizeSessionKind(s)
         const start = kind === 'sprint' && practiceStart ? practiceStart : s.dateStart ?? ''
         const deadline = calculateDeadline(kind, start)
+        const existingSession = await db.select().from(sessions).where(eq(sessions.id, s.id)).get()
+        if (existingSession?.isOverridden) continue
         await db.insert(sessions).values({
           id: s.id, eventId: e.id, kind, deadlineAt: deadline ?? '',
         }).onConflictDoUpdate({ target: sessions.id, set: { kind, deadlineAt: deadline ?? '' } })

@@ -1,0 +1,70 @@
+h1 マスタデータ管理
+p
+  a href="/admin" 管理画面トップへ戻る
+section
+  h2 サーキット
+  - for cur of circuits
+    p ${ cur.name } — ${ cur.characteristics ?? '' }
+  form method="post" action="/admin/master/circuits"
+    div
+      label 名前 
+      input type="text" name="name" required="required"
+    div
+      label コース特性 
+      input type="text" name="characteristics"
+    button type="submit" サーキットを保存
+section
+  h2 グランプリ
+  - for e of events
+    form method="post" action="/admin/master/events/${ e.id }"
+      div
+        label グランプリ名 
+        input type="text" name="name" value="${ e.name }" required="required"
+      div
+        label 開始日 
+        input type="text" name="startDate" value="${ e.startDate }" required="required"
+      div
+        label サーキット 
+        select name="circuitId"
+          option value="" 未設定
+          - for cur of circuits
+            - if e.circuitId === cur.id
+              option value="${ cur.id }" selected="selected" ${ cur.name }
+            - else
+              option value="${ cur.id }" ${ cur.name }
+      button type="submit" グランプリを保存
+section
+  h2 セッション締切
+  - for s of sessions
+    form method="post" action="/admin/master/sessions/${ s.id }"
+      p ${ s.id }（${ s.kind }）
+      div
+        label 締切 
+        input type="text" name="deadlineAt" value="${ s.deadlineAt }" required="required"
+      button type="submit" 締切を保存
+section
+  h2 ライダー
+  - for r of riders
+    form method="post" action="/admin/master/riders/${ r.id }/absent"
+      p ${ r.number } ${ r.name }
+      - if r.isAbsent
+        input type="checkbox" name="isAbsent" checked="checked"
+      - else
+        input type="checkbox" name="isAbsent"
+      span 欠場中
+      button type="submit" 状態を保存
+  h3 代役ライダーを追加
+  form method="post" action="/admin/master/riders"
+    div
+      label ゼッケン 
+      input type="number" name="number" required="required"
+    div
+      label 名前 
+      input type="text" name="name" required="required"
+    div
+      label チーム 
+      select name="teamId"
+        option value="" 未設定
+        - for t of teams
+          option value="${ t.id }" ${ t.name }
+    button type="submit" 代役を追加

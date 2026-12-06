@@ -12,7 +12,7 @@ app.get('/riders', async (c) => {
     id: riders.id,
     number: riders.number,
     name: riders.name,
-  }).from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.id)).all()
+  }).from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.number), asc(riders.id)).all()
   return c.json(list)
 })
 

@@ -4,6 +4,7 @@ import type { Env } from '../../index.js'
 const mocks = vi.hoisted(() => {
   const insertedRows: Record<string, unknown>[] = []
   const db = {
+    select: () => ({ from: () => ({ where: () => ({ get: async () => undefined }) }) }),
     insert: () => ({
       values: (row: Record<string, unknown>) => ({
         onConflictDoUpdate: async () => { insertedRows.push(row) },
