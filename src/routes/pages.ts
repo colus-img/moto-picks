@@ -36,7 +36,7 @@ app.get('/', async (c) => {
   let ai: { first: string; second: string; third: string; rationale: string } | null = null
   if (next) {
     const row = await db.select().from(aiPredictions).where(and(eq(aiPredictions.sessionId, next.id), eq(aiPredictions.status, 'published'))).get()
-    if (row) {
+    if (row && row.status === 'published') {
       const allRiders = await db.select({ id: riders.id, name: riders.name }).from(riders).all()
       const nameOf = (id: string) => allRiders.find((r) => r.id === id)?.name ?? id
       ai = {

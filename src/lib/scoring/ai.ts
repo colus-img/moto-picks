@@ -7,7 +7,7 @@ import { calculateScore, type Pick } from './points.js'
 export async function scoreAi(env: Env, sessionId: string, kind: 'sprint' | 'race'): Promise<void> {
   const db = getDb(env)
   const row = await db.select().from(aiPredictions).where(eq(aiPredictions.sessionId, sessionId)).get()
-  if (!row) return
+  if (!row || row.status !== 'published') return
   const picks: Pick[] = [
     { position: 1, riderId: row.firstRiderId },
     { position: 2, riderId: row.secondRiderId },

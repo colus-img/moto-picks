@@ -3,6 +3,7 @@ import type { Env } from '../../index.js'
 
 const mocks = vi.hoisted(() => {
   const insertedRows: Record<string, unknown>[] = []
+  const conflictSets: Record<string, unknown>[] = []
   let sessionSelects = 0
   const db = {
     select: () => ({
@@ -24,12 +25,12 @@ const mocks = vi.hoisted(() => {
     }),
     insert: () => ({
       values: (row: Record<string, unknown>) => ({
-        onConflictDoUpdate: async () => { insertedRows.push(row) },
+        onConflictDoUpdate: async (config?: { set?: Record<string, unknown> }) => { insertedRows.push(row); if (config?.set) conflictSets.push(config.set) },
         onConflictDoNothing: async () => { insertedRows.push(row) },
       }),
     }),
   }
-  return { insertedRows, getDb: vi.fn(() => db) }
+  return { insertedRows, conflictSets, getDb: vi.fn(() => db) }
 })
 
 vi.mock('../../../db/client.js', () => ({ getDb: mocks.getDb }))
@@ -61,5 +62,8 @@ describe('syncSchedule override preservation', () => {
     expect(seasonRows).toHaveLength(0)
     expect(sessionRows.map((r) => r.id)).toEqual(expect.arrayContaining(['fp1', 'sprint']))
     expect(sessionRows.map((r) => r.id)).not.toContain('race')
+    for (const set of mocks.conflictSets) {
+      expect(set).not.toHaveProperty('circuitId')
+    }
   })
 })

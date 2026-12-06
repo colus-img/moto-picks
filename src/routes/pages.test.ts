@@ -8,6 +8,7 @@ const nextSession = {
   resultFinalizedAt: null,
 }
 let riders = [{ id: 'r1', number: 33, name: 'Binder' }]
+let aiRow: Record<string, unknown> | undefined
 const trendSessions = [{ ...nextSession, resultFinalizedAt: 1 }]
 const resultRows = [{ sessionId: 's1', riderId: 'r1', position: 1 }]
 
@@ -16,8 +17,8 @@ vi.mock('../../db/client.js', () => ({
     select: () => ({
       from: (table: Record<symbol, unknown>) => {
         const name = String(table[Symbol.for('drizzle:Name')] ?? '')
-        if (name === 'riders') return { where: () => ({ orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }), orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }
-        if (name === 'ai_predictions') return { where: () => ({ get: async () => undefined }) }
+        if (name === 'riders') return { all: async () => riders, where: () => ({ orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }), orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }
+        if (name === 'ai_predictions') return { where: () => ({ get: async () => aiRow }) }
         if (name === 'predictions') return { where: () => ({ get: async () => undefined }) }
         if (name === 'user_scores') return { where: () => ({ get: async () => undefined }), all: async () => [] }
         if (name === 'sessions') {
@@ -51,6 +52,24 @@ describe('pages', () => {
     expect(res.status).toBe(200)
     expect(body).toContain('<html')
     expect(body).toContain('MotoPicks')
+  })
+
+  it('AI予想が下書きならダッシュボードに出さない', async () => {
+    aiRow = { sessionId: 's1', firstRiderId: 'r1', secondRiderId: 'r1', thirdRiderId: 'r1', rationale: 'x', status: 'draft' }
+    const res = await req('/')
+    const body = await res.text()
+    expect(body).toContain('AI予想は準備中です')
+    expect(body).not.toContain('AI予想: 1位')
+    aiRow = undefined
+  })
+
+  it('AI予想が公開済みならダッシュボードに出る', async () => {
+    aiRow = { sessionId: 's1', firstRiderId: 'r1', secondRiderId: 'r1', thirdRiderId: 'r1', rationale: 'x', status: 'published' }
+    const res = await req('/')
+    const body = await res.text()
+    expect(body).toContain('AI予想: 1位')
+    expect(body).toContain('Binder')
+    aiRow = undefined
   })
 
   it('ピッカーは sticky 枠と Alpine を持つ', async () => {

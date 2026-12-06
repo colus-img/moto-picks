@@ -40,5 +40,7 @@ test('初回アクセス→匿名発行→予想→OTP移行→ランキング',
 
   await page2.goto('/ranking')
   await expect(page2.locator('h1')).toBeVisible()
+  await expect(page2.locator('body')).toContainText('SeedTester')
+  await expect(page2.locator('body')).toContainText('122')
   await ctx2.close()
 })

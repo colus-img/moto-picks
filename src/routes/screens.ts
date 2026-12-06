@@ -35,7 +35,7 @@ app.get('/ranking', async (c) => {
     const mine = await db.select().from(predictionScores).where(eq(predictionScores.userId, session.userId)).all()
     const aiRows = await db.select().from(aiScores).all()
     const publishedAi = await db.select().from(aiPredictions).where(eq(aiPredictions.status, 'published')).all()
-    const publishedIds = new Set(publishedAi.map((a) => a.sessionId))
+    const publishedIds = new Set(publishedAi.filter((a) => a.status === 'published').map((a) => a.sessionId))
     const aiBySession = new Map(aiRows.filter((a) => publishedIds.has(a.sessionId)).map((a) => [a.sessionId, a.points]))
     compare = mine
       .filter((s) => aiBySession.has(s.sessionId))

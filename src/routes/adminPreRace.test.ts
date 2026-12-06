@@ -74,7 +74,8 @@ const state = vi.hoisted(() => {
     get scoreRow() { return scoreRow },
     raceRows,
     notes,
-    reset() { aiRow = null; scoreRow = null; raceRows.length = 0; notes.length = 0 },
+    reset() { aiRow = null; scoreRow = null; raceRows.length = 0; notes.length = 0; sessionRow.resultFinalizedAt = 123 },
+    setFinalized(v: number | null) { sessionRow.resultFinalizedAt = v },
   }
 })
 
@@ -153,6 +154,26 @@ describe('AI予想の下書き/公開ライフサイクル', () => {
     const out = await finalizeSession(env, 's1', 2026)
     expect(out.ok).toBe(true)
     expect(state.scoreRow?.points).toBe(122)
+  })
+
+  it('未確定セッションへの公開では採点せず、確定時に採点される', async () => {
+    state.reset()
+    state.setFinalized(null)
+    expect((await saveDraft()).status).toBe(200)
+    const pub = await app.request('/admin/ai-predictions/publish', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ sessionId: 's1' }),
+    }, env)
+    expect(pub.status).toBe(200)
+    expect(state.scoreRow).toBeNull()
+    const before = await getAiPrediction(env, 's1')
+    expect(before?.points).toBeNull()
+    const out = await finalizeSession(env, 's1', 2026)
+    expect(out.ok).toBe(true)
+    expect(state.scoreRow?.points).toBe(122)
+    const after = await getAiPrediction(env, 's1')
+    expect(after?.points).toBe(122)
+    state.setFinalized(123)
   })
 
   it('事前メモは下書き保存され、公開で isPublished になる', async () => {
