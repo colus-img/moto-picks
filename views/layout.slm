@@ -7,3 +7,4 @@ html
   body
     == this.content
     script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js"
+    script src="https://unpkg.com/alpinejs@3.14.9/dist/cdn.min.js" defer="defer"
