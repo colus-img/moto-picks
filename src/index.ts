@@ -33,6 +33,8 @@ export interface Env {
   DB: D1Database
   CACHE: KVNamespace
   AUTH_SECRET: string
+  ADMIN_USER_IDS?: string
+  TURNSTILE_SECRET_KEY?: string
 }
 
 const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()

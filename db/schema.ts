@@ -11,6 +11,7 @@ export const users = sqliteTable('users', {
 export const seasons = sqliteTable('seasons', {
   id: text('id').primaryKey(),
   year: integer('year').notNull(),
+  isOverridden: integer('is_overridden', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const events = sqliteTable('events', {
@@ -18,6 +19,8 @@ export const events = sqliteTable('events', {
   seasonId: text('season_id').notNull().references(() => seasons.id),
   name: text('name').notNull(),
   startDate: text('start_date').notNull(),
+  circuitId: text('circuit_id').references(() => circuits.id),
+  isOverridden: integer('is_overridden', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const sessions = sqliteTable('sessions', {
@@ -26,6 +29,7 @@ export const sessions = sqliteTable('sessions', {
   kind: text('kind').notNull(),
   deadlineAt: text('deadline_at').notNull(),
   resultFinalizedAt: integer('result_finalized_at'),
+  isOverridden: integer('is_overridden', { mode: 'boolean' }).notNull().default(false),
 })
 
 export const circuits = sqliteTable('circuits', {
@@ -92,7 +96,30 @@ export const aiPredictions = sqliteTable('ai_predictions', {
   secondRiderId: text('second_rider_id').notNull(),
   thirdRiderId: text('third_rider_id').notNull(),
   rationale: text('rationale'),
+  status: text('status').notNull().default('draft'),
+  publishedAt: integer('published_at'),
 }, (t) => [uniqueIndex('ai_predictions_session_unique').on(t.sessionId)])
+
+export const preRaceNotes = sqliteTable('pre_race_notes', {
+  id: text('id').primaryKey(),
+  eventId: text('event_id').notNull().references(() => events.id),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+  isPublished: integer('is_published', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at').notNull(),
+  updatedAt: integer('updated_at').notNull(),
+})
+
+export const adminAuditLogs = sqliteTable('admin_audit_logs', {
+  id: text('id').primaryKey(),
+  actorUserId: text('actor_user_id').notNull(),
+  action: text('action').notNull(),
+  targetType: text('target_type').notNull(),
+  targetId: text('target_id'),
+  detail: text('detail'),
+  createdAt: integer('created_at').notNull(),
+})
 
 export const transferCodes = sqliteTable('transfer_codes', {
   userId: text('user_id').notNull().references(() => users.id),
