@@ -2,9 +2,11 @@ doctype html
 html
   head
     meta charset="utf-8"
-    title MotoPick3
+    title MotoPicks
     link rel="stylesheet" href="/app.css"
   body
     == this.content
+    footer
+      p ファンメイドの非公式予想ゲームです。MotoGP公式とは関係ありません。
     script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js"
     script src="https://unpkg.com/alpinejs@3.14.9/dist/cdn.min.js" defer="defer"

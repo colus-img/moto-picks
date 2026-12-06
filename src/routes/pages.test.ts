@@ -50,7 +50,7 @@ describe('pages', () => {
     const body = await res.text()
     expect(res.status).toBe(200)
     expect(body).toContain('<html')
-    expect(body).toContain('MotoPick3')
+    expect(body).toContain('MotoPicks')
   })
 
   it('ピッカーは sticky 枠と Alpine を持つ', async () => {

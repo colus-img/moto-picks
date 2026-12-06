@@ -1,4 +1,4 @@
 h1 利用規約への同意
-p このサイトはファンメイドの非公式 MotoGP 予想ゲームです。MotoGP 公式とは関係ありません。
+p MotoPicks はファンメイドの非公式 MotoGP 予想ゲームです。MotoGP 公式とは関係ありません。
 p メールアドレスや個人情報は取得しません。匿名 ID とユーザー名のみを保存します。
 button hx-post="/consent" hx-swap="none" 同意して予想を始める
