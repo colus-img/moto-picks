@@ -1,5 +1,5 @@
 h1 3連単予想
-div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slots.some(s => s && s.id === id)) return; const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); } }"
+div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slots.some(s => s && s.id === id)) return; const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); }, async startGuest() { const a = await fetch('/api/auth/anonymous', { method: 'POST' }); if (!a.ok) return; const b = await fetch('/consent', { method: 'POST' }); if (!b.ok) return; location.reload(); } }"
   div class="sticky-picks"
     div class="pick-slot"
       span x-text="'1位'"
@@ -25,4 +25,4 @@ div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slo
       button type="submit" :disabled="!slots.every(Boolean)" 予想を確定
     p x-text="message" aria-live="polite"
   - else
-    p ログインして予想を表示
+    button type="button" @click="startGuest()" ログインして予想を表示
