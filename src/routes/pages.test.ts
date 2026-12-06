@@ -7,7 +7,7 @@ const nextSession = {
   kind: 'race',
   resultFinalizedAt: null,
 }
-const riders = [{ id: 'r1', number: 33, name: 'Binder' }]
+let riders = [{ id: 'r1', number: 33, name: 'Binder' }]
 const trendSessions = [{ ...nextSession, resultFinalizedAt: 1 }]
 const resultRows = [{ sessionId: 's1', riderId: 'r1', position: 1 }]
 
@@ -61,6 +61,23 @@ describe('pages', () => {
     expect(body).toContain('hx-request="json"')
     expect(body).toContain('pick(')
     expect(body).toContain('remove(')
+  })
+
+  it('ピッカーは rider 名を Alpine の属性に埋め込まない', async () => {
+    const original = riders
+    riders = [{ id: 'r1', number: 33, name: "'); alert(1); //" }]
+    try {
+      const body = await (await req('/races/s1/predict')).text()
+      expect(body).toContain("pick('r1')")
+      expect(body).not.toMatch(/pick\([^)]*,/)
+      expect(body).not.toContain("pick('r1','")
+      expect(body).toContain('data-rider-id="r1"')
+      expect(body).not.toContain('x-text="r.name"')
+      expect(body).toContain('message:')
+      expect(body).toContain("'); alert(1); //")
+    } finally {
+      riders = original
+    }
   })
 
   it('分析画面は SSR の順位推移データを含む', async () => {
