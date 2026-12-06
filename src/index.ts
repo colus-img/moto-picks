@@ -68,7 +68,7 @@ app.get('/fragments/live', async (c) => {
           const byNumber = new Map(riderRows.map((r) => [String(r.number), r.id]))
           const mapped = items.map((s) => ({
             position: s.position,
-            riderId: byNumber.get(s.number) ?? s.riderId,
+            riderId: byNumber.get(String(s.number)) ?? s.riderId,
           }))
           const kind = sess.kind === 'sprint' ? 'sprint' as const : 'race' as const
           expected = expectedPoints(kind, [

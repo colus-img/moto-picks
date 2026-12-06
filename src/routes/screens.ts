@@ -31,7 +31,7 @@ app.get('/ranking', async (c) => {
 
   const session = c.get('session')
   let compare: Array<{ sessionId: string; points: number; aiPoints: number; result: string }> = []
-  if (session.userId) {
+  if (session?.userId) {
     const mine = await db.select().from(predictionScores).where(eq(predictionScores.userId, session.userId)).all()
     const aiRows = await db.select().from(aiScores).all()
     const aiBySession = new Map(aiRows.map((a) => [a.sessionId, a.points]))
@@ -55,7 +55,7 @@ app.get('/ranking', async (c) => {
 
 app.get('/me', async (c) => {
   const session = c.get('session')
-  if (!session.userId) {
+  if (!session?.userId) {
     return c.html(await render(mePage, { user: null }, layout))
   }
   const db = getDb(c.env)
