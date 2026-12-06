@@ -64,7 +64,7 @@ app.get('/fragments/live', async (c) => {
               .where(and(eq(predictionsTable.userId, session!.userId!), eq(predictionsTable.sessionId, race))).get()
           : undefined
         if (sess && pred) {
-          const riderRows = await db.select({ id: riders.id, number: riders.number }).from(riders).all()
+          const riderRows = await db.select({ id: riders.id, number: riders.number }).from(riders).where(eq(riders.isAbsent, false)).all()
           const byNumber = new Map(riderRows.map((r) => [String(r.number), r.id]))
           const mapped = items.map((s) => ({
             position: s.position,
@@ -91,7 +91,7 @@ app.get('/races/:id/live', async (c) => {
 
 app.route('/admin', admin)
 app.route('/api/auth', authRoutes)
-app.route('/api', meApi)
+app.route('/api/me', meApi)
 app.route('/api', uiData)
 app.route('/consent', consentRoutes)
 app.route('/api', predictions)

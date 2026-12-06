@@ -1,24 +1,28 @@
 h1 3連単予想
-div class="sticky-picks" x-data="{ slots: [null, null, null], message: '', pick(id) { const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); } }"
-  div class="pick-slot"
-    span x-text="'1位'"
-    span x-text="slots[0] ? slots[0].name : '空き'"
-    button x-show="slots[0]" @click="remove(0)" type="button" ×
-  div class="pick-slot"
-    span x-text="'2位'"
-    span x-text="slots[1] ? slots[1].name : '空き'"
-    button x-show="slots[1]" @click="remove(1)" type="button" ×
-  div class="pick-slot"
-    span x-text="'3位'"
-    span x-text="slots[2] ? slots[2].name : '空き'"
-    button x-show="slots[2]" @click="remove(2)" type="button" ×
+div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slots.some(s => s && s.id === id)) return; const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); } }"
+  div class="sticky-picks"
+    div class="pick-slot"
+      span x-text="'1位'"
+      span x-text="slots[0] ? slots[0].name : '空き'"
+      button x-show="slots[0]" @click="remove(0)" type="button" ×
+    div class="pick-slot"
+      span x-text="'2位'"
+      span x-text="slots[1] ? slots[1].name : '空き'"
+      button x-show="slots[1]" @click="remove(1)" type="button" ×
+    div class="pick-slot"
+      span x-text="'3位'"
+      span x-text="slots[2] ? slots[2].name : '空き'"
+      button x-show="slots[2]" @click="remove(2)" type="button" ×
   div class="rider-grid"
     - for r of riders
-      button type="button" data-rider-id="${ r.id }" @click="pick('${ r.id }')" ${ r.name }
-  form hx-post="/api/predictions" hx-request="json" hx-swap="none"
-    input type="hidden" name="sessionId" value="${ sessionId }"
-    input type="hidden" name="first" x-bind:value="slots[0] ? slots[0].id : ''"
-    input type="hidden" name="second" x-bind:value="slots[1] ? slots[1].id : ''"
-    input type="hidden" name="third" x-bind:value="slots[2] ? slots[2].id : ''"
-    button type="submit" 予想を確定
-  p x-text="message" aria-live="polite"
+      button type="button" data-rider-id="${ r.id }" @click="pick($event.currentTarget.dataset.riderId)" ${ r.name }
+  - if loggedIn
+    form hx-post="/api/predictions" hx-request="json" hx-swap="none" hx-on::after-request="message = event.detail.successful ? '保存しました' : '保存できませんでした（締切済み・未同意・エラーの可能性があります）'"
+      input type="hidden" name="sessionId" value="${ sessionId }"
+      input type="hidden" name="first" x-bind:value="slots[0] ? slots[0].id : ''"
+      input type="hidden" name="second" x-bind:value="slots[1] ? slots[1].id : ''"
+      input type="hidden" name="third" x-bind:value="slots[2] ? slots[2].id : ''"
+      button type="submit" :disabled="!slots.every(Boolean)" 予想を確定
+    p x-text="message" aria-live="polite"
+  - else
+    p ログインして予想を表示

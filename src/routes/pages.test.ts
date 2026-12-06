@@ -16,7 +16,10 @@ vi.mock('../../db/client.js', () => ({
     select: () => ({
       from: (table: Record<symbol, unknown>) => {
         const name = String(table[Symbol.for('drizzle:Name')] ?? '')
-        if (name === 'riders') return { where: () => ({ orderBy: () => ({ all: async () => riders }) }) , orderBy: () => ({ all: async () => riders }) }
+        if (name === 'riders') return { where: () => ({ orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }), orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }
+        if (name === 'ai_predictions') return { where: () => ({ get: async () => undefined }) }
+        if (name === 'predictions') return { where: () => ({ get: async () => undefined }) }
+        if (name === 'user_scores') return { where: () => ({ get: async () => undefined }), all: async () => [] }
         if (name === 'sessions') {
           const limited = { get: async () => nextSession, all: async () => trendSessions }
           return {
@@ -34,7 +37,12 @@ vi.mock('../../db/client.js', () => ({
 import pages from './pages.js'
 
 const env = { DB: {}, CACHE: {}, AUTH_SECRET: 'x' } as never
-const req = (path: string) => new Hono().route('/', pages).request(path, {}, env)
+const req = (path: string) => {
+  const app = new Hono<{ Variables: { session: { userId?: string } } }>()
+  app.use('*', async (c, next) => { c.set('session', { userId: 'u1' }); await next() })
+  app.route('/', pages)
+  return app.request(path, {}, env)
+}
 
 describe('pages', () => {
   it('ダッシュボードは HTML を返す', async () => {
@@ -68,9 +76,9 @@ describe('pages', () => {
     riders = [{ id: 'r1', number: 33, name: "'); alert(1); //" }]
     try {
       const body = await (await req('/races/s1/predict')).text()
-      expect(body).toContain("pick('r1')")
-      expect(body).not.toMatch(/pick\([^)]*,/)
-      expect(body).not.toContain("pick('r1','")
+      expect(body).toContain('dataset.riderId')
+      expect(body).not.toContain("pick('r1'")
+      expect(body).not.toContain("pick('")
       expect(body).toContain('data-rider-id="r1"')
       expect(body).not.toContain('x-text="r.name"')
       expect(body).toContain('message:')

@@ -17,8 +17,8 @@ app.get('/riders', async (c) => {
 })
 
 app.get('/predictions/:sessionId', async (c) => {
-  const session = c.get('session')
-  if (!session.userId) return c.text('unauthorized', 401)
+  const session = c.get('session') as AuthSessionData | undefined
+  if (!session?.userId) return c.text('unauthorized', 401)
   const row = await getDb(c.env).select({
     first: predictions.firstRiderId,
     second: predictions.secondRiderId,

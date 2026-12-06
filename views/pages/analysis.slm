@@ -1,6 +1,4 @@
 h1 事前分析
-nav
-  a hx-get="/fragments/trend" hx-target="#analysis-body" 順位推移
 div id="analysis-body"
   - if trend.sessions.length
     table

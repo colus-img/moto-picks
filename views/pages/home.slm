@@ -4,7 +4,14 @@ section
   h2 次戦
   div hx-get="/fragments/countdown" hx-trigger="every 1s" hx-swap="innerHTML"
     p 読み込み中...
+  - if mine
+    p あなた: ${ mine.totalPoints } pt / ${ mine.rank }位
+  - if ai
+    p AI予想: 1位 ${ ai.first } / 2位 ${ ai.second } / 3位 ${ ai.third }
+  - else
+    p AI予想は準備中です
   p
     a href="/ranking" ランキング
-    a href="/races/current/predict" 予想する
-    a href="/races/current/analysis" 分析
+    - if nextSessionId
+      a href="/races/${ nextSessionId }/predict" 予想する
+      a href="/races/${ nextSessionId }/analysis" 分析
