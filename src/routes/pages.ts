@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { and, asc, desc, eq, gte, isNotNull, isNull } from 'drizzle-orm'
 import type { Env } from '../index.js'
 import { getDb } from '../../db/client.js'
-import { riders, sessions, raceResults, predictions, userScores, aiPredictions } from '../../db/schema.js'
+import { riders, sessions, raceResults, predictions, userScores, aiPredictions, circuits, events, preRaceNotes } from '../../db/schema.js'
 import type { AuthSessionData } from '../lib/auth/session.js'
 import { render } from '../lib/render.js'
 import layout from '../../views/layout.slm'
@@ -35,7 +35,7 @@ app.get('/', async (c) => {
   }
   let ai: { first: string; second: string; third: string; rationale: string } | null = null
   if (next) {
-    const row = await db.select().from(aiPredictions).where(eq(aiPredictions.sessionId, next.id)).get()
+    const row = await db.select().from(aiPredictions).where(and(eq(aiPredictions.sessionId, next.id), eq(aiPredictions.status, 'published'))).get()
     if (row) {
       const allRiders = await db.select({ id: riders.id, name: riders.name }).from(riders).all()
       const nameOf = (id: string) => allRiders.find((r) => r.id === id)?.name ?? id
@@ -91,9 +91,31 @@ app.get('/races/:id/predict', async (c) => {
 })
 
 app.get('/races/:id/analysis', async (c) => {
+  const extra = await loadAnalysisExtra(c.env, c.req.param('id'))
   const trend = await loadTrend(c.env)
-  return c.html(await render(analysis, { trend }, layout))
+  return c.html(await render(analysis, { trend, ...extra }, layout))
 })
+
+async function loadAnalysisExtra(env: Env, sessionId: string) {
+  const db = getDb(env)
+  const empty = { circuit: null, absentRiders: [] as Array<{ id: string; name: string }>, notes: [] as Array<{ kind: string; title: string; body: string }> }
+  try {
+    const sess = await db.select().from(sessions).where(eq(sessions.id, sessionId)).get()
+    if (!sess) return empty
+    const ev = await db.select().from(events).where(eq(events.id, sess.eventId)).get()
+    const circuit = ev?.circuitId
+      ? await db.select().from(circuits).where(eq(circuits.id, ev.circuitId)).get() ?? null
+      : null
+    const notes = ev
+      ? await db.select().from(preRaceNotes).where(and(eq(preRaceNotes.eventId, ev.id), eq(preRaceNotes.isPublished, true))).all()
+      : []
+    const absentRiders = await db.select({ id: riders.id, name: riders.name }).from(riders)
+      .where(eq(riders.isAbsent, true)).orderBy(asc(riders.number), asc(riders.id)).all()
+    return { circuit, absentRiders, notes }
+  } catch {
+    return empty
+  }
+}
 
 async function loadTrend(env: Env) {
   const db = getDb(env)

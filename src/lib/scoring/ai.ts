@@ -23,7 +23,7 @@ export async function scoreAi(env: Env, sessionId: string, kind: 'sprint' | 'rac
 export async function getAiPrediction(env: Env, sessionId: string) {
   const db = getDb(env)
   const row = await db.select().from(aiPredictions).where(eq(aiPredictions.sessionId, sessionId)).get()
-  if (!row) return null
+  if (!row || row.status !== 'published') return null
   const sessionRow = await db.select().from(sessions).where(eq(sessions.id, sessionId)).get()
   const scoreRow = await db.select().from(aiScores).where(eq(aiScores.sessionId, sessionId)).get()
   return {

@@ -1,5 +1,31 @@
 h1 事前分析
+section
+  h2 コース特性
+  - if circuit
+    p ${ circuit.name }
+    - if circuit.characteristics
+      p ${ circuit.characteristics }
+    - else
+      p コース特性は準備中です
+  - else
+    p サーキット情報は準備中です
+section
+  h2 欠場ライダー
+  - if absentRiders.length
+    - for r of absentRiders
+      p ${ r.name }
+  - else
+    p 現在欠場中のライダーはいません
+section
+  h2 事前情報
+  - if notes.length
+    - for n of notes
+      p ${ n.title }
+      p ${ n.body }
+  - else
+    p 事前情報はまだありません
 div id="analysis-body"
+  h2 順位推移（直近3セッション）
   - if trend.sessions.length
     table
       thead

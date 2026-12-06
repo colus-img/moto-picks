@@ -21,6 +21,7 @@ import screens from './routes/screens.js'
 import adminResults from './routes/adminResults.js'
 import adminAi from './routes/adminAi.js'
 import adminMaster from './routes/adminMaster.js'
+import adminPreRace from './routes/adminPreRace.js'
 import { getAiPrediction } from './lib/scoring/ai.js'
 import { createAuthMiddleware } from './lib/auth/session.js'
 import { requireAdmin } from './lib/auth/admin.js'
@@ -106,6 +107,7 @@ app.route('/api', ranking)
 app.route('/admin/results', adminResults)
 app.route('/admin', adminAi)
 app.route('/admin', adminMaster)
+app.route('/admin', adminPreRace)
 
 app.get('/api/compare/:sessionId', async (c) => {
   const ai = await getAiPrediction(c.env, c.req.param('sessionId'))

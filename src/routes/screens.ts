@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { eq } from 'drizzle-orm'
 import type { Env } from '../index.js'
 import { getDb } from '../../db/client.js'
-import { users, userScores, predictionScores, aiScores } from '../../db/schema.js'
+import { users, userScores, predictionScores, aiScores, aiPredictions } from '../../db/schema.js'
 import { render } from '../lib/render.js'
 import layout from '../../views/layout.slm'
 import rankingPage from '../../views/pages/ranking.slm'
@@ -34,7 +34,9 @@ app.get('/ranking', async (c) => {
   if (session?.userId) {
     const mine = await db.select().from(predictionScores).where(eq(predictionScores.userId, session.userId)).all()
     const aiRows = await db.select().from(aiScores).all()
-    const aiBySession = new Map(aiRows.map((a) => [a.sessionId, a.points]))
+    const publishedAi = await db.select().from(aiPredictions).where(eq(aiPredictions.status, 'published')).all()
+    const publishedIds = new Set(publishedAi.map((a) => a.sessionId))
+    const aiBySession = new Map(aiRows.filter((a) => publishedIds.has(a.sessionId)).map((a) => [a.sessionId, a.points]))
     compare = mine
       .filter((s) => aiBySession.has(s.sessionId))
       .sort((a, b) => b.updatedAt - a.updatedAt)

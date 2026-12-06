@@ -1,0 +1,63 @@
+h1 事前データ・AI予想入稿
+p
+  a href="/admin" 管理画面トップへ戻る
+section
+  h2 AI先攻予想
+  form method="post" action="/admin/pre-race/ai"
+    div
+      label セッション 
+      select name="sessionId"
+        - for s of sessions
+          option value="${ s.id }" ${ s.id }（${ s.kind }）
+    div
+      label 1位 
+      select name="first"
+        - for r of riders
+          option value="${ r.id }" ${ r.name }
+    div
+      label 2位 
+      select name="second"
+        - for r of riders
+          option value="${ r.id }" ${ r.name }
+    div
+      label 3位 
+      select name="third"
+        - for r of riders
+          option value="${ r.id }" ${ r.name }
+    div
+      label 根拠 
+      input type="text" name="rationale"
+    button type="submit" 下書き保存
+  - for a of aiPredictions
+    form method="post" action="/admin/pre-race/ai-publish"
+      p ${ a.sessionId } — ${ a.status }
+      input type="hidden" name="sessionId" value="${ a.sessionId }"
+      - if a.status === 'draft'
+        button type="submit" 公開する
+section
+  h2 事前メモ
+  form hx-post="/admin/pre-race-notes" hx-swap="none" hx-on::after-request="if (event.detail.successful) location.reload()"
+    div
+      label グランプリ 
+      select name="eventId"
+        - for e of events
+          option value="${ e.id }" ${ e.name }
+    div
+      label 分類 
+      select name="kind"
+        option value="alert" 欠場アラート
+        option value="course" コース分析
+        option value="memo" メモ
+    div
+      label タイトル 
+      input type="text" name="title" required="required"
+    div
+      label 本文 
+      input type="text" name="body" required="required"
+    button type="submit" 下書き保存
+  - for n of notes
+    div
+      p ${ n.title }（${ n.kind } / 公開状態: ${ n.isPublished ? '公開' : '下書き' }）
+      p ${ n.body }
+      - if !n.isPublished
+        button type="button" hx-post="/admin/pre-race-notes/${ n.id }/publish" hx-swap="none" hx-on::after-request="if (event.detail.successful) location.reload()" 公開する

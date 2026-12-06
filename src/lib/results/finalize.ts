@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm'
 import type { Env } from '../../index.js'
 import { getDb } from '../../../db/client.js'
-import { predictions, raceResults, predictionScores, userScores, sessions } from '../../../db/schema.js'
+import { predictions, raceResults, predictionScores, userScores, sessions, aiPredictions } from '../../../db/schema.js'
 import { getClassification } from '../api/results.js'
 import { basePoints, calculateScore, type Pick } from '../scoring/points.js'
+import { scoreAi } from '../scoring/ai.js'
 
 export async function finalizeSession(env: Env, sessionId: string, seasonYear: number): Promise<{ ok: boolean; points: number }> {
   const db = getDb(env)
@@ -61,6 +62,11 @@ export async function finalizeSession(env: Env, sessionId: string, seasonYear: n
   for (const [userId, points] of byUser) {
     await db.insert(userScores).values({ userId, totalPoints: points })
       .onConflictDoUpdate({ target: userScores.userId, set: { totalPoints: points } })
+  }
+
+  const aiRow = await db.select().from(aiPredictions).where(eq(aiPredictions.sessionId, sessionId)).get()
+  if (aiRow?.status === 'published') {
+    await scoreAi(env, sessionId, kind)
   }
 
   await db.update(sessions).set({ resultFinalizedAt: Date.now() }).where(eq(sessions.id, sessionId))
