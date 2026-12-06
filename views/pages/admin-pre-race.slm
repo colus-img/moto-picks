@@ -30,7 +30,9 @@ section
     button type="submit" 下書き保存
   - for a of aiPredictions
     form method="post" action="/admin/pre-race/ai-publish"
-      p ${ a.sessionId } — ${ a.status }
+      p ${ a.sessionId } — ${ a.status } / 1位 ${ a.firstName } / 2位 ${ a.secondName } / 3位 ${ a.thirdName }
+      - if a.rationale
+        p ${ a.rationale }
       input type="hidden" name="sessionId" value="${ a.sessionId }"
       - if a.status === 'draft'
         button type="submit" 公開する

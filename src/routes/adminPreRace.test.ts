@@ -176,6 +176,29 @@ describe('AI予想の下書き/公開ライフサイクル', () => {
     state.setFinalized(123)
   })
 
+  it('プレビュー（一覧）に根拠テキストが表示される', async () => {
+    state.reset()
+    expect((await saveDraft()).status).toBe(200)
+    const res = await app.request('/admin/pre-race', {}, env)
+    const body = await res.text()
+    expect(res.status).toBe(200)
+    expect(body).toContain('速い')
+  })
+
+  it('不正なkindのメモは保存しない', async () => {
+    state.reset()
+    const body = new URLSearchParams({ eventId: 'e1', kind: 'bogus', title: 'x', body: 'y' })
+    const res = await app.request('/admin/pre-race-notes', { method: 'POST', body }, env)
+    expect(res.status).toBe(400)
+    expect(state.notes).toHaveLength(0)
+  })
+
+  it('存在しないメモの公開は404', async () => {
+    state.reset()
+    const res = await app.request('/admin/pre-race-notes/bogus-id/publish', { method: 'POST' }, env)
+    expect(res.status).toBe(404)
+  })
+
   it('事前メモは下書き保存され、公開で isPublished になる', async () => {
     state.reset()
     const body = new URLSearchParams({ eventId: 'e1', kind: 'alert', title: '欠場情報', body: 'R1 が欠場' })

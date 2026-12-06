@@ -5,11 +5,16 @@ const state = vi.hoisted(() => {
   const updates: Array<{ table: string; vals: Record<string, unknown> }> = []
   const inserts: Array<{ table: string; row: Record<string, unknown> }> = []
   let circuitExisting: Record<string, unknown> | undefined
+  const existingByTable: Record<string, Record<string, unknown> | undefined> = {
+    events: { id: 'e1' },
+    sessions: { id: 's1' },
+    riders: { id: 'r1' },
+  }
   const nameOf = (t: unknown) => String((t as Record<symbol, unknown>)[Symbol.for('drizzle:Name')] ?? '')
   const db = {
     select: () => ({
       from: (t: unknown) => ({
-        where: () => ({ get: async () => (nameOf(t) === 'circuits' ? circuitExisting : undefined) }),
+        where: () => ({ get: async () => (nameOf(t) === 'circuits' ? circuitExisting : existingByTable[nameOf(t)]) }),
       }),
     }),
     insert: (t: unknown) => ({
@@ -30,7 +35,8 @@ const state = vi.hoisted(() => {
   return {
     db, updates, inserts,
     setCircuit(v: Record<string, unknown> | undefined) { circuitExisting = v },
-    reset() { updates.length = 0; inserts.length = 0; circuitExisting = undefined },
+    setExisting(table: string, v: Record<string, unknown> | undefined) { existingByTable[table] = v },
+    reset() { updates.length = 0; inserts.length = 0; circuitExisting = undefined; existingByTable.events = { id: 'e1' }; existingByTable.sessions = { id: 's1' }; existingByTable.riders = { id: 'r1' } },
   }
 })
 
@@ -85,6 +91,29 @@ describe('adminMaster actions', () => {
     state.reset()
     await form('/admin/master/riders/r1/absent', {})
     expect(state.updates[0]).toMatchObject({ vals: { isAbsent: false, isOverridden: true } })
+  })
+
+  it('開始日と締切はISOへ正規化して保存する', async () => {
+    state.reset()
+    await form('/admin/master/events/e1', { name: '日本GP', startDate: '2026-05-01T09:00:00+09:00', circuitId: '' })
+    expect(state.updates[0].vals.startDate).toBe('2026-05-01T00:00:00Z')
+    state.reset()
+    await form('/admin/master/sessions/s1', { deadlineAt: '2026-05-03T12:55:00+09:00' })
+    expect(state.updates[0].vals.deadlineAt).toBe('2026-05-03T03:55:00Z')
+  })
+
+  it('存在しないイベント/ライダーの更新は404で何も更新しない', async () => {
+    state.reset()
+    state.setExisting('events', undefined)
+    const res = await form('/admin/master/events/e1', { name: 'X', startDate: '2026-05-01T00:00:00Z', circuitId: '' })
+    expect(res.status).toBe(404)
+    expect(state.updates).toHaveLength(0)
+
+    state.reset()
+    state.setExisting('riders', undefined)
+    const res2 = await form('/admin/master/riders/r1/absent', { isAbsent: 'on' })
+    expect(res2.status).toBe(404)
+    expect(state.updates).toHaveLength(0)
   })
 
   it('代役追加はmanual IDでinsertする', async () => {

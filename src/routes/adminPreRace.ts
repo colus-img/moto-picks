@@ -22,10 +22,17 @@ app.get('/pre-race', async (c) => {
     db.select().from(preRaceNotes).orderBy(desc(preRaceNotes.createdAt)).all(),
     db.select().from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.number), asc(riders.id)).all(),
     db.select().from(events).orderBy(asc(events.startDate)).all(),
-    db.select().from(sessions).orderBy(asc(sessions.deadlineAt)).limit(50).all(),
+    db.select().from(sessions).orderBy(desc(sessions.deadlineAt)).limit(50).all(),
     db.select().from(aiPredictions).all(),
   ])
-  return c.html(await render(preRacePage, { notes: noteRows, riders: riderRows, events: eventRows, sessions: sessionRows, aiPredictions: aiRows }, layout))
+  const nameById = new Map(riderRows.map((r) => [r.id, r.name]))
+  const enrichedAi = aiRows.map((a) => ({
+    ...a,
+    firstName: nameById.get(a.firstRiderId) ?? a.firstRiderId,
+    secondName: nameById.get(a.secondRiderId) ?? a.secondRiderId,
+    thirdName: nameById.get(a.thirdRiderId) ?? a.thirdRiderId,
+  }))
+  return c.html(await render(preRacePage, { notes: noteRows, riders: riderRows, events: eventRows, sessions: sessionRows, aiPredictions: enrichedAi }, layout))
 })
 
 app.post('/pre-race/ai', async (c) => {
@@ -61,6 +68,9 @@ app.post('/pre-race-notes', async (c) => {
   const title = String(body.title ?? '').trim()
   const text = String(body.body ?? '').trim()
   if (!eventId || !title || !text) return c.text('eventId, title and body required', 400)
+  if (!['alert', 'course', 'memo'].includes(kind)) return c.text('invalid kind', 400)
+  const eventRow = await getDb(c.env).select().from(events).where(eq(events.id, eventId)).get()
+  if (!eventRow) return c.text('event not found', 404)
   const id = crypto.randomUUID()
   const now = Date.now()
   await getDb(c.env).insert(preRaceNotes).values({
@@ -79,6 +89,8 @@ app.post('/pre-race-notes', async (c) => {
 
 app.post('/pre-race-notes/:id/publish', async (c) => {
   const id = c.req.param('id')
+  const existing = await getDb(c.env).select().from(preRaceNotes).where(eq(preRaceNotes.id, id)).get()
+  if (!existing) return c.text('not found', 404)
   await getDb(c.env).update(preRaceNotes).set({ isPublished: true, updatedAt: Date.now() }).where(eq(preRaceNotes.id, id))
   await recordAudit(c.env, actor(c), 'preRace.publish', 'preRaceNote', id)
   return c.json({ ok: true })

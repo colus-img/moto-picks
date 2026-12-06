@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { asc, eq } from 'drizzle-orm'
+import { asc, desc, eq } from 'drizzle-orm'
 import type { Env } from '../index.js'
 import type { AuthSessionData } from '../lib/auth/session.js'
 import { recordAudit } from '../lib/auth/admin.js'
@@ -15,12 +15,18 @@ function actor(c: { get: (k: 'session') => AuthSessionData | undefined }) {
   return c.get('session')?.userId ?? ''
 }
 
+function normalizeIsoDate(value: string): string | null {
+  const ms = Date.parse(value)
+  if (Number.isNaN(ms)) return null
+  return new Date(ms).toISOString().replace(/\.000Z$/, 'Z')
+}
+
 app.get('/master', async (c) => {
   const db = getDb(c.env)
   const [circuitRows, eventRows, sessionRows, riderRows, teamRows] = await Promise.all([
     db.select().from(circuits).orderBy(asc(circuits.name)).all(),
     db.select().from(events).orderBy(asc(events.startDate)).all(),
-    db.select().from(sessions).orderBy(asc(sessions.deadlineAt)).limit(50).all(),
+    db.select().from(sessions).orderBy(desc(sessions.deadlineAt)).limit(50).all(),
     db.select().from(riders).orderBy(asc(riders.number), asc(riders.id)).all(),
     db.select().from(teams).orderBy(asc(teams.name)).all(),
   ])
@@ -50,10 +56,13 @@ app.post('/master/events/:id', async (c) => {
   const id = c.req.param('id')
   const body = await c.req.parseBody()
   const name = String(body.name ?? '').trim()
-  const startDate = String(body.startDate ?? '').trim()
+  const startDateRaw = String(body.startDate ?? '').trim()
+  const startDate = normalizeIsoDate(startDateRaw)
   if (!name || !startDate) return c.text('name and startDate required', 400)
   const circuitIdRaw = String(body.circuitId ?? '').trim()
   const db = getDb(c.env)
+  const existing = await db.select().from(events).where(eq(events.id, id)).get()
+  if (!existing) return c.text('not found', 404)
   await db.update(events).set({
     name,
     startDate,
@@ -67,9 +76,11 @@ app.post('/master/events/:id', async (c) => {
 app.post('/master/sessions/:id', async (c) => {
   const id = c.req.param('id')
   const body = await c.req.parseBody()
-  const deadlineAt = String(body.deadlineAt ?? '').trim()
-  if (!deadlineAt || Number.isNaN(Date.parse(deadlineAt))) return c.text('invalid deadlineAt', 400)
+  const deadlineAt = normalizeIsoDate(String(body.deadlineAt ?? '').trim())
+  if (!deadlineAt) return c.text('invalid deadlineAt', 400)
   const db = getDb(c.env)
+  const existing = await db.select().from(sessions).where(eq(sessions.id, id)).get()
+  if (!existing) return c.text('not found', 404)
   await db.update(sessions).set({ deadlineAt, isOverridden: true }).where(eq(sessions.id, id))
   await recordAudit(c.env, actor(c), 'master.session', 'session', id, { deadlineAt })
   return c.redirect('/admin/master?saved=1')
@@ -80,6 +91,8 @@ app.post('/master/riders/:id/absent', async (c) => {
   const body = await c.req.parseBody()
   const isAbsent = body.isAbsent === 'on' || body.isAbsent === 'true'
   const db = getDb(c.env)
+  const existing = await db.select().from(riders).where(eq(riders.id, id)).get()
+  if (!existing) return c.text('not found', 404)
   await db.update(riders).set({ isAbsent, isOverridden: true }).where(eq(riders.id, id))
   await recordAudit(c.env, actor(c), 'master.rider.absent', 'rider', id, { isAbsent })
   return c.redirect('/admin/master?saved=1')
