@@ -1,0 +1,7 @@
+h1 戦績
+- if user
+  p ID: ${ user.id }
+  p ユーザー名: ${ user.username }
+  p 累計: ${ user.totalPoints } pt（的中 ${ user.hitCount }）
+- else
+  p ログインしてください

@@ -1,0 +1,25 @@
+h1 ランキング
+table
+  tr
+    th 順位
+    th 名前
+    th ポイント
+  - for row of rows
+    tr
+      td ${ row.rank }
+      td ${ row.username }
+      td ${ row.totalPoints }
+- if compare.length
+  h2 対AI戦績
+  table
+    tr
+      th セッション
+      th あなた
+      th AI
+      th 勝敗
+    - for row of compare
+      tr
+        td ${ row.sessionId }
+        td ${ row.points }
+        td ${ row.aiPoints }
+        td ${ row.result }

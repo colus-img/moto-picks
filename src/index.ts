@@ -1,7 +1,9 @@
 import { Hono } from 'hono'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { getDb } from '../db/client.js'
-import { users, predictionScores } from '../db/schema.js'
+import { users, predictionScores, sessions, predictions as predictionsTable, riders } from '../db/schema.js'
+import { expectedPoints } from './lib/ui/expected.js'
+import type { AuthSessionData } from './lib/auth/session.js'
 import { render } from './lib/render.js'
 import layout from '../views/layout.slm'
 import live from '../views/fragments/live.slm'
@@ -15,6 +17,7 @@ import predictions from './routes/predictions.js'
 import deadline from './routes/deadline.js'
 import ranking from './routes/ranking.js'
 import pages from './routes/pages.js'
+import screens from './routes/screens.js'
 import adminResults from './routes/adminResults.js'
 import adminAi from './routes/adminAi.js'
 import { getAiPrediction } from './lib/scoring/ai.js'
@@ -32,7 +35,7 @@ export interface Env {
   AUTH_SECRET: string
 }
 
-const app = new Hono<{ Bindings: Env }>()
+const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()
 
 Object.assign(app, { scheduled })
 
@@ -42,14 +45,43 @@ app.use('*', async (c, next) => {
 })
 
 app.route('/', pages)
+app.route('/', screens)
 
 app.get('/fragments/live', async (c) => {
   const race = c.req.query('race') ?? ''
+  const session = c.get('session') as AuthSessionData | undefined
+  const loggedIn = !!session?.userId
   try {
     const raw = await getLiveTiming(c.env)
-    return c.html(await live({ race, items: normalizeLiveTiming(raw), header: liveHeader(raw, race) }))
+    const items = normalizeLiveTiming(raw)
+    let expected: { points: number; hitCount: number } | null = null
+    if (loggedIn && race) {
+      try {
+        const db = getDb(c.env)
+        const sess = await db.select().from(sessions).where(eq(sessions.id, race)).get()
+        const pred = sess
+          ? await db.select().from(predictionsTable)
+              .where(and(eq(predictionsTable.userId, session!.userId!), eq(predictionsTable.sessionId, race))).get()
+          : undefined
+        if (sess && pred) {
+          const riderRows = await db.select({ id: riders.id, number: riders.number }).from(riders).all()
+          const byNumber = new Map(riderRows.map((r) => [String(r.number), r.id]))
+          const mapped = items.map((s) => ({
+            position: s.position,
+            riderId: byNumber.get(s.number) ?? s.riderId,
+          }))
+          const kind = sess.kind === 'sprint' ? 'sprint' as const : 'race' as const
+          expected = expectedPoints(kind, [
+            { position: 1, riderId: pred.firstRiderId },
+            { position: 2, riderId: pred.secondRiderId },
+            { position: 3, riderId: pred.thirdRiderId },
+          ], mapped)
+        }
+      } catch { /* 見込み点が取れなければ案内表示のまま */ }
+    }
+    return c.html(await live({ race, items, header: liveHeader(raw, race), expected, loggedIn }))
   } catch {
-    return c.html(await live({ race, items: [], header: liveHeader(undefined, race) }))
+    return c.html(await live({ race, items: [], header: liveHeader(undefined, race), expected: null, loggedIn }))
   }
 })
 

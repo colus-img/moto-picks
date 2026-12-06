@@ -4,5 +4,11 @@
   ol
     - for item of items
       li ${ item.position }. #${ item.number } ${ item.name } — ${ item.gap }
+  - if expected
+    p 見込み ${ expected.points } pt（的中 ${ expected.hitCount }）
+  - else if loggedIn
+    p 予想を登録すると見込みポイントが表示されます
+  - else
+    p ログインして予想を表示
 - else
   p ライブデータなし
