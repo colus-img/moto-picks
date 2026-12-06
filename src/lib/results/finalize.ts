@@ -3,29 +3,41 @@ import type { Env } from '../../index.js'
 import { getDb } from '../../../db/client.js'
 import { predictions, raceResults, predictionScores, userScores, sessions } from '../../../db/schema.js'
 import { getClassification } from '../api/results.js'
-import { calculateScore, type Pick } from '../scoring/points.js'
+import { basePoints, calculateScore, type Pick } from '../scoring/points.js'
 
 export async function finalizeSession(env: Env, sessionId: string, seasonYear: number): Promise<{ ok: boolean; points: number }> {
   const db = getDb(env)
+  const sessionRow = await db.select().from(sessions).where(eq(sessions.id, sessionId)).get()
+  const kind: 'sprint' | 'race' = sessionRow?.kind === 'sprint' ? 'sprint' : 'race'
+  const preds = await db.select().from(predictions).where(eq(predictions.sessionId, sessionId))
   const results = await getClassification(env, sessionId, seasonYear)
   if (results.length === 0) return { ok: false, points: 0 }
 
-  const rows = results.map((r, i) => ({
-    sessionId,
-    riderId: r.rider.id,
-    position: r.position ?? i + 1,
-    basePoints: r.points ?? 0,
-    bonus: 0,
-    awardedPoints: r.points ?? 0,
-  }))
+  const exactPicks = new Set<string>()
+  for (const p of preds) {
+    if (p.firstRiderId) exactPicks.add(`1:${p.firstRiderId}`)
+    if (p.secondRiderId) exactPicks.add(`2:${p.secondRiderId}`)
+    if (p.thirdRiderId) exactPicks.add(`3:${p.thirdRiderId}`)
+  }
+
+  const rows = results.map((r, i) => {
+    const position = r.position ?? i + 1
+    const base = basePoints(kind, position)
+    const awarded = base + (exactPicks.has(`${position}:${r.rider.id}`) ? base : 0)
+    return {
+      sessionId,
+      riderId: r.rider.id,
+      position,
+      basePoints: base,
+      bonus: 0,
+      awardedPoints: awarded,
+    }
+  })
   for (const row of rows) {
     await db.insert(raceResults).values(row)
       .onConflictDoUpdate({ target: [raceResults.sessionId, raceResults.riderId], set: row })
   }
 
-  const preds = await db.select().from(predictions).where(eq(predictions.sessionId, sessionId))
-  const sessionRow = await db.select().from(sessions).where(eq(sessions.id, sessionId)).get()
-  const kind: 'sprint' | 'race' = sessionRow?.kind === 'sprint' ? 'sprint' : 'race'
   let total = 0
   for (const p of preds) {
     const picks: Pick[] = [

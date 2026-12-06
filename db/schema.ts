@@ -55,7 +55,7 @@ export const predictions = sqliteTable('predictions', {
   secondRiderId: text('second_rider_id').notNull(),
   thirdRiderId: text('third_rider_id').notNull(),
   updatedAt: integer('updated_at').notNull(),
-  createdAt: integer('created_at').notNull(),
+  createdAt: integer('created_at').notNull().default(0),
 }, (t) => [uniqueIndex('predictions_user_session_unique').on(t.userId, t.sessionId)])
 
 export const predictionScores = sqliteTable('prediction_scores', {

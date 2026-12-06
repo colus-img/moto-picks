@@ -17,5 +17,5 @@ CREATE TABLE `prediction_scores` (
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX `prediction_scores_user_session_unique` ON `prediction_scores` (`user_id`,`session_id`);--> statement-breakpoint
-ALTER TABLE `predictions` ADD `created_at` integer NOT NULL;--> statement-breakpoint
+ALTER TABLE `predictions` ADD `created_at` integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE `sessions` ADD `result_finalized_at` integer;

@@ -70,7 +70,7 @@ describe('finalizeSession', () => {
     predChain.then = (resolve: (value: unknown) => unknown) => Promise.resolve([
       { userId: 'u1', firstRiderId: 'r1', secondRiderId: 'r2', thirdRiderId: 'r3' },
     ]).then(resolve)
-    const chains = [predChain, sessionChain]
+    const chains = [sessionChain, predChain]
     let index = 0
     dbMock.select.mockReset().mockImplementation(() => chains[index++] ?? dbMock.chain())
   }
@@ -94,6 +94,27 @@ describe('finalizeSession', () => {
   it('race セッションでは race の配点を使う', async () => {
     setupPrediction('race')
     await finalizeSession(env, 's1', 2026)
+    expect(scoreOfLastPredictionUpsert()).toBe(90)
+  })
+
+  it('race_results の awardedPoints は API points ではなく kind 配点と一致する', async () => {
+    vi.mocked(getClassification).mockResolvedValue([
+      { position: 1, rider: { id: 'r1', name: 'A', number: 1 }, points: 999 },
+      { position: 2, rider: { id: 'r2', name: 'B', number: 2 }, points: 888 },
+    ] as never)
+    setupPrediction('race')
+    await finalizeSession(env, 's1', 2026)
+    const raceRowCalls: Array<{ basePoints: number; awardedPoints: number }> = []
+    for (const result of dbMock.insert.mock.results) {
+      const calls = result.value?.values?.mock?.calls ?? []
+      for (const [row] of calls) {
+        if (row && 'basePoints' in row) raceRowCalls.push(row)
+      }
+    }
+    expect(raceRowCalls).toEqual([
+      { sessionId: 's1', riderId: 'r1', position: 1, basePoints: 25, bonus: 0, awardedPoints: 50 },
+      { sessionId: 's1', riderId: 'r2', position: 2, basePoints: 20, bonus: 0, awardedPoints: 40 },
+    ])
     expect(scoreOfLastPredictionUpsert()).toBe(90)
   })
 })
