@@ -1,3 +1,4 @@
+import type { Context, Next } from 'hono'
 import { CookieStore, sessionMiddleware } from 'hono-sessions'
 
 export type AuthSessionData = { userId?: string }
@@ -15,7 +16,7 @@ export function hashIp(ip: string): string {
 
 export function createAuthMiddleware(getSecret: () => string) {
   const store = new CookieStore()
-  return sessionMiddleware({
+  const middleware = sessionMiddleware({
     store,
     encryptionKey: getSecret,
     expireAfterSeconds: 60 * 60 * 24 * 30,
@@ -26,4 +27,28 @@ export function createAuthMiddleware(getSecret: () => string) {
       secure: true,
     },
   })
+
+  // hono-sessions stores data via Session#get/#set (inside cache._data), not as
+  // plain properties. Expose a `userId` accessor so route code keeps working
+  // while mutations are actually persisted into the session cookie.
+  return async (c: Context, next: Next) => {
+    await middleware(c, async () => {
+      const real = c.get('session') as unknown as {
+        get: (key: string) => unknown
+        set: (key: string, value: unknown) => void
+        forget?: (key: string) => void
+      }
+      const proxy: AuthSessionData = {
+        get userId() {
+          return (real.get('userId') as string | undefined) ?? undefined
+        },
+        set userId(value: string | undefined) {
+          if (value === undefined) real.forget?.('userId')
+          else real.set('userId', value)
+        },
+      }
+      c.set('session', proxy)
+      await next()
+    })
+  }
 }
