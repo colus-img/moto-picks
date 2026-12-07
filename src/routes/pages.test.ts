@@ -54,6 +54,13 @@ describe('pages', () => {
     expect(body).toContain('MotoPicks')
   })
 
+  it('ピッカーの送信結果はAlpineのsubmitハンドラで表示する', async () => {
+    const res = await req('/races/s1/predict')
+    const body = await res.text()
+    expect(body).toContain('@submit.prevent="submit()"')
+    expect(body).not.toContain('hx-on::after-request')
+  })
+
   it('AI予想が下書きならダッシュボードに出さない', async () => {
     aiRow = { sessionId: 's1', firstRiderId: 'r1', secondRiderId: 'r1', thirdRiderId: 'r1', rationale: 'x', status: 'draft' }
     const res = await req('/')
@@ -85,7 +92,7 @@ describe('pages', () => {
     expect(body).toContain('name="first"')
     expect(body).toContain('name="second"')
     expect(body).toContain('name="third"')
-    expect(body).toContain('hx-request="json"')
+    expect(body).toContain('@submit.prevent="submit()"')
     expect(body).toContain('pick(')
     expect(body).toContain('remove(')
   })

@@ -1,5 +1,5 @@
 h1 3連単予想
-div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slots.some(s => s && s.id === id)) return; const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); }, async startGuest() { const a = await fetch('/api/auth/anonymous', { method: 'POST' }); if (!a.ok) return; const b = await fetch('/consent', { method: 'POST' }); if (!b.ok) return; location.reload(); } }"
+div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slots.some(s => s && s.id === id)) return; const i = this.slots.findIndex(s => s === null); if (i === -1) return; const btn = Array.from(this.$el.querySelectorAll('[data-rider-id]')).find(b => b.getAttribute('data-rider-id') === id); const name = btn ? btn.textContent.trim() : ''; this.slots[i] = { id: id, name: name }; }, remove(i) { this.slots.splice(i, 1); this.slots.push(null); }, async submit() { const val = (name) => this.$el.elements.namedItem(name)?.value ?? ''; const body = { sessionId: val('sessionId'), first: this.slots[0]?.id ?? '', second: this.slots[1]?.id ?? '', third: this.slots[2]?.id ?? '' }; const res = await fetch('/api/predictions', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); this.message = res.ok ? '保存しました' : '保存できませんでした（締切済み・未同意・エラーの可能性があります）'; }, async startGuest() { const a = await fetch('/api/auth/anonymous', { method: 'POST' }); if (!a.ok) return; const b = await fetch('/consent', { method: 'POST' }); if (!b.ok) return; location.reload(); } }"
   div class="sticky-picks"
     div class="pick-slot"
       span x-text="'1位'"
@@ -17,7 +17,7 @@ div x-data="{ slots: ${ initialSlotsJson }, message: '', pick(id) { if (this.slo
     - for r of riders
       button type="button" data-rider-id="${ r.id }" @click="pick($event.currentTarget.dataset.riderId)" ${ r.name }
   - if loggedIn
-    form hx-post="/api/predictions" hx-request="json" hx-swap="none" hx-on::after-request="message = event.detail.successful ? '保存しました' : '保存できませんでした（締切済み・未同意・エラーの可能性があります）'"
+    form @submit.prevent="submit()"
       input type="hidden" name="sessionId" value="${ sessionId }"
       input type="hidden" name="first" x-bind:value="slots[0] ? slots[0].id : ''"
       input type="hidden" name="second" x-bind:value="slots[1] ? slots[1].id : ''"
