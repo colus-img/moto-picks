@@ -13,8 +13,12 @@ vi.mock('../lib/auth/rateLimit.js', () => ({
   recordFailure: vi.fn(async () => undefined),
 }))
 vi.mock('../lib/auth/session.js', () => ({ hashIp: (s: string) => s }))
+vi.mock('../lib/auth/turnstile.js', () => ({
+  verifyTurnstileToken: vi.fn(async () => true),
+}))
 
 import authRoutes from './auth.js'
+import { verifyTurnstileToken } from '../lib/auth/turnstile.js'
 import type { Env } from '../index.js'
 
 const session: { userId?: string } = { userId: 'u1' }
@@ -37,6 +41,18 @@ describe('auth routes', () => {
     expect(res.status).toBe(200)
     expect((await res.json() as { id: string }).id).toBe('u1')
   })
+  it('Turnstile検証失敗ならanonymous発行は403', async () => {
+    vi.mocked(verifyTurnstileToken).mockResolvedValueOnce(false)
+    const res = await app.request('/anonymous', { method: 'POST' }, env)
+    expect(res.status).toBe(403)
+  })
+
+  it('Turnstile検証失敗ならOTP発行は403', async () => {
+    vi.mocked(verifyTurnstileToken).mockResolvedValueOnce(false)
+    const res = await app.request('/otp/issue', { method: 'POST' }, env)
+    expect(res.status).toBe(403)
+  })
+
   it('otp issue は 6 桁コードを返す', async () => {
     const res = await app.request('/otp/issue', { method: 'POST' }, env)
     expect((await res.json() as { otp: string }).otp).toBe('123456')

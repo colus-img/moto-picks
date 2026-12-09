@@ -68,6 +68,7 @@ npm run db:migrate:local
 - `AUTH_SECRET` — at least 32 characters
 - `ADMIN_USER_IDS` — comma-separated user IDs; if unset, all admin routes are denied
 - `TURNSTILE_SECRET_KEY` — optional; verification is enabled only when set
+- `TURNSTILE_HOSTNAME` / `TURNSTILE_ACTION` — optional; when set, the Siteverify response must match
 
 Static assets are served from `dist/` via the Workers `[assets]` configuration. A deployment runbook is kept private.
 

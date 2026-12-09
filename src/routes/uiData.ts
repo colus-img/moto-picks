@@ -4,16 +4,18 @@ import type { Env } from '../index.js'
 import { getDb } from '../../db/client.js'
 import { riders, sessions, predictions, raceResults } from '../../db/schema.js'
 import type { AuthSessionData } from '../lib/auth/session.js'
+import { pickableRiders } from '../lib/ui/picker.js'
 
 const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()
 
 app.get('/riders', async (c) => {
-  const list = await getDb(c.env).select({
+  const list = pickableRiders(await getDb(c.env).select({
     id: riders.id,
     number: riders.number,
     name: riders.name,
-  }).from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.number), asc(riders.id)).all()
-  return c.json(list)
+    isOverridden: riders.isOverridden,
+  }).from(riders).where(eq(riders.isAbsent, false)).all())
+  return c.json(list.map(({ id, number, name }) => ({ id, number, name })))
 })
 
 app.get('/predictions/:sessionId', async (c) => {

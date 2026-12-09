@@ -38,6 +38,8 @@ export interface Env {
   AUTH_SECRET: string
   ADMIN_USER_IDS?: string
   TURNSTILE_SECRET_KEY?: string
+  TURNSTILE_HOSTNAME?: string
+  TURNSTILE_ACTION?: string
 }
 
 const app = new Hono<{ Bindings: Env; Variables: { session: AuthSessionData } }>()

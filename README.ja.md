@@ -67,6 +67,7 @@ npm run db:migrate:local
 - `AUTH_SECRET` — 32文字以上
 - `ADMIN_USER_IDS` — カンマ区切りの管理者ユーザーID。未設定なら管理画面は全員拒否
 - `TURNSTILE_SECRET_KEY` — 任意。設定した場合のみ検証が有効
+- `TURNSTILE_HOSTNAME` / `TURNSTILE_ACTION` — 任意。設定した場合はSiteverifyの応答との一致も検証
 
 静的アセットは Workers の `[assets]` 設定で `dist/` から配信します。デプロイ手順書は非公開で管理しています。
 

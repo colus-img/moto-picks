@@ -4,6 +4,7 @@ import type { Env } from '../index.js'
 import { getDb } from '../../db/client.js'
 import { riders, sessions, raceResults, predictions, userScores, aiPredictions, circuits, events, preRaceNotes } from '../../db/schema.js'
 import type { AuthSessionData } from '../lib/auth/session.js'
+import { pickableRiders } from '../lib/ui/picker.js'
 import { render } from '../lib/render.js'
 import layout from '../../views/layout.slm'
 import home from '../../views/pages/home.slm'
@@ -69,8 +70,9 @@ app.get('/fragments/countdown', async (c) => {
 app.get('/races/:id/predict', async (c) => {
   const sessionId = c.req.param('id')
   const db = getDb(c.env)
-  const list = await db.select({ id: riders.id, name: riders.name })
-    .from(riders).where(eq(riders.isAbsent, false)).orderBy(asc(riders.number), asc(riders.id)).limit(20).all()
+  const list = pickableRiders(await db.select({
+    id: riders.id, name: riders.name, number: riders.number, isOverridden: riders.isOverridden,
+  }).from(riders).where(eq(riders.isAbsent, false)).all())
   const session = c.get('session') as AuthSessionData | undefined
   const loggedIn = !!session?.userId
   let initial: Array<{ id: string; name: string } | null> = [null, null, null]
@@ -106,9 +108,12 @@ async function loadAnalysisExtra(env: Env, sessionId: string) {
     const circuit = ev?.circuitId
       ? await db.select().from(circuits).where(eq(circuits.id, ev.circuitId)).get() ?? null
       : null
-    const notes = ev
+    const fetchedNotes = ev
       ? await db.select().from(preRaceNotes).where(and(eq(preRaceNotes.eventId, ev.id), eq(preRaceNotes.isPublished, true))).all()
       : []
+    const kindOrder: Record<string, number> = { alert: 0, course: 1, memo: 2 }
+    const notes = [...fetchedNotes].sort((a, b) =>
+      (kindOrder[a.kind] ?? 9) - (kindOrder[b.kind] ?? 9) || a.createdAt - b.createdAt)
     const absentRiders = await db.select({ id: riders.id, name: riders.name }).from(riders)
       .where(eq(riders.isAbsent, true)).orderBy(asc(riders.number), asc(riders.id)).all()
     return { circuit, absentRiders, notes }

@@ -29,6 +29,11 @@ describe('requireAdmin', () => {
     expect(res.status).toBe(401)
   })
 
+  it('許可リストが空ならセッションがなくても403', async () => {
+    const res = await makeApp().request('/admin/ping', {}, env(''))
+    expect(res.status).toBe(403)
+  })
+
   it('許可リスト外のユーザーは403', async () => {
     const res = await makeApp().request('/admin/ping', { headers: { 'x-test-user': 'other' } }, env('admin1'))
     expect(res.status).toBe(403)

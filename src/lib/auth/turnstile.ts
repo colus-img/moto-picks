@@ -1,7 +1,7 @@
 import type { Env } from '../../index.js'
 
 export async function verifyTurnstileToken(
-  env: Pick<Env, 'TURNSTILE_SECRET_KEY'>,
+  env: Pick<Env, 'TURNSTILE_SECRET_KEY' | 'TURNSTILE_HOSTNAME' | 'TURNSTILE_ACTION'>,
   token: string | undefined,
   remoteIp?: string,
 ): Promise<boolean> {
@@ -15,10 +15,14 @@ export async function verifyTurnstileToken(
       method: 'POST',
       headers: { 'content-type': 'application/x-www-form-urlencoded' },
       body,
+      signal: AbortSignal.timeout(5000),
     })
     if (!res.ok) return false
-    const data = await res.json() as { success?: boolean }
-    return data.success === true
+    const data = await res.json() as { success?: boolean; hostname?: string; action?: string }
+    if (data.success !== true) return false
+    if (env.TURNSTILE_HOSTNAME && data.hostname !== env.TURNSTILE_HOSTNAME) return false
+    if (env.TURNSTILE_ACTION && data.action !== env.TURNSTILE_ACTION) return false
+    return true
   } catch {
     return false
   }

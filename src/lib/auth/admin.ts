@@ -10,10 +10,11 @@ export function parseAdminUserIds(raw: string | undefined): Set<string> {
 }
 
 export const requireAdmin: MiddlewareHandler<{ Bindings: Env; Variables: { session: AuthSessionData } }> = async (c, next) => {
+  const allowed = parseAdminUserIds(c.env?.ADMIN_USER_IDS)
+  if (allowed.size === 0) return c.text('forbidden', 403)
   const session = c.get('session') as AuthSessionData | undefined
   if (!session?.userId) return c.text('unauthorized', 401)
-  const allowed = parseAdminUserIds(c.env?.ADMIN_USER_IDS)
-  if (allowed.size === 0 || !allowed.has(session.userId)) return c.text('forbidden', 403)
+  if (!allowed.has(session.userId)) return c.text('forbidden', 403)
   await next()
 }
 

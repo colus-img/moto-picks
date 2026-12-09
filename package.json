@@ -9,7 +9,7 @@
     "test": "tsc --noEmit && vitest run --exclude 'tests/live/**' --exclude 'tests/e2e/**'",
     "test:live": "vitest run tests/live",
     "test:e2e": "playwright test",
-    "verify": "npm run typecheck && npm test && npm run build",
+    "verify": "npm run typecheck && npm test && npm run build && node scripts/build-checks.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply motogp-pick-local --local",
     "deploy": "wrangler deploy"

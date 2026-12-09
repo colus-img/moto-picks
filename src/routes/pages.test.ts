@@ -3,12 +3,14 @@ import { Hono } from 'hono'
 
 const nextSession = {
   id: 's1',
+  eventId: 'e1',
   deadlineAt: new Date(Date.now() + 60000).toISOString(),
   kind: 'race',
   resultFinalizedAt: null,
 }
 let riders = [{ id: 'r1', number: 33, name: 'Binder' }]
 let aiRow: Record<string, unknown> | undefined
+let notes: Array<{ kind: string; title: string; body: string; createdAt: number }> = []
 const trendSessions = [{ ...nextSession, resultFinalizedAt: 1 }]
 const resultRows = [{ sessionId: 's1', riderId: 'r1', position: 1 }]
 
@@ -17,18 +19,21 @@ vi.mock('../../db/client.js', () => ({
     select: () => ({
       from: (table: Record<symbol, unknown>) => {
         const name = String(table[Symbol.for('drizzle:Name')] ?? '')
-        if (name === 'riders') return { all: async () => riders, where: () => ({ orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }), orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }
+        if (name === 'riders') return { all: async () => riders, where: () => ({ all: async () => riders, orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }), orderBy: () => ({ limit: () => ({ all: async () => riders }), all: async () => riders }) }
         if (name === 'ai_predictions') return { where: () => ({ get: async () => aiRow }) }
         if (name === 'predictions') return { where: () => ({ get: async () => undefined }) }
         if (name === 'user_scores') return { where: () => ({ get: async () => undefined }), all: async () => [] }
         if (name === 'sessions') {
           const limited = { get: async () => nextSession, all: async () => trendSessions }
           return {
-            where: () => ({ orderBy: () => ({ limit: () => limited, all: async () => trendSessions }) }),
+            where: () => ({ get: async () => nextSession, orderBy: () => ({ limit: () => limited, all: async () => trendSessions }) }),
             orderBy: () => ({ limit: () => limited, all: async () => trendSessions }),
           }
         }
         if (name === 'race_results') return { all: async () => resultRows }
+        if (name === 'events') return { where: () => ({ get: async () => ({ id: 'e1', seasonId: 'season1', name: 'GP', startDate: '2026-05-01', circuitId: null }) }) }
+        if (name === 'circuits') return { where: () => ({ get: async () => undefined }) }
+        if (name === 'pre_race_notes') return { where: () => ({ all: async () => notes }) }
         throw new Error(`unexpected table: ${name}`)
       },
     }),
@@ -59,6 +64,20 @@ describe('pages', () => {
     const body = await res.text()
     expect(body).toContain('@submit.prevent="submit()"')
     expect(body).not.toContain('hx-on::after-request')
+  })
+
+  it('分析画面のメモは alert → course → memo の順で表示される', async () => {
+    notes = [
+      { kind: 'memo', title: 'MEMO', body: 'm', createdAt: 1 },
+      { kind: 'course', title: 'COURSE', body: 'c', createdAt: 2 },
+      { kind: 'alert', title: 'ALERT', body: 'a', createdAt: 3 },
+    ]
+    const res = await req('/races/s1/analysis')
+    const body = await res.text()
+    expect(res.status).toBe(200)
+    expect(body.indexOf('ALERT')).toBeLessThan(body.indexOf('COURSE'))
+    expect(body.indexOf('COURSE')).toBeLessThan(body.indexOf('MEMO'))
+    notes = []
   })
 
   it('AI予想が下書きならダッシュボードに出さない', async () => {

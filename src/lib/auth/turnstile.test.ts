@@ -29,4 +29,22 @@ describe('verifyTurnstileToken', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network') }))
     await expect(verifyTurnstileToken({ TURNSTILE_SECRET_KEY: 'secret' }, 'tok')).resolves.toBe(false)
   })
+
+  it('fetchにタイムアウトのシグナルを渡す', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await verifyTurnstileToken({ TURNSTILE_SECRET_KEY: 'secret' }, 'tok')
+    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
+    expect(init.signal).toBeDefined()
+  })
+
+  it('設定したhostnameと一致しなければ拒否する', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, hostname: 'evil.example' }), { status: 200 })))
+    await expect(verifyTurnstileToken({ TURNSTILE_SECRET_KEY: 'secret', TURNSTILE_HOSTNAME: 'good.example' }, 'tok')).resolves.toBe(false)
+  })
+
+  it('設定したactionと一致しなければ拒否する', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ success: true, action: 'other' }), { status: 200 })))
+    await expect(verifyTurnstileToken({ TURNSTILE_SECRET_KEY: 'secret', TURNSTILE_ACTION: 'predict' }, 'tok')).resolves.toBe(false)
+  })
 })
