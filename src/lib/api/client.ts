@@ -21,17 +21,38 @@ async function readCircuit(env: Env): Promise<CircuitState> {
   try { return JSON.parse(raw) as CircuitState } catch { return { failures: 0, until: 0 } }
 }
 
+async function responseDetail(res: Response): Promise<string> {
+  try {
+    const text = await res.text()
+    return text.length > 200 ? `${text.slice(0, 200)}...` : text
+  } catch {
+    return ''
+  }
+}
+
 async function fetchJson(path: string): Promise<unknown> {
   let lastError: unknown
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await fetch(`${BASE}${path}`, { headers: { Accept: 'application/json' } })
+      const res = await fetch(`${BASE}${path}`, {
+        headers: {
+          Accept: 'application/json',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Origin: 'https://www.motogp.com',
+          Referer: 'https://www.motogp.com/',
+        },
+      })
       if (res.status === 429 || res.status >= 500) {
-        lastError = new Error(`HTTP ${res.status}`)
+        const detail = await responseDetail(res)
+        lastError = new Error(`HTTP ${res.status}${detail ? `: ${detail}` : ''}`)
         await new Promise((r) => setTimeout(r, 100 * (attempt + 1)))
         continue
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok) {
+        const detail = await responseDetail(res)
+        throw new Error(`HTTP ${res.status}${detail ? `: ${detail}` : ''}`)
+      }
       return await res.json()
     } catch (e) {
       lastError = e

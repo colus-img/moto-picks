@@ -50,6 +50,13 @@ describe('request', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('HTTPエラー時はレスポンス本文の抜粋もエラーに含める', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () =>
+      new Response('blocked by firewall', { status: 403 })))
+    await expect(request(env, '/results/seasons', schema, { ttl: 60 }))
+      .rejects.toThrow(/blocked by firewall/)
+  })
+
   it('fetch失敗時は原因をエラーメッセージに含める', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down') }))
     await expect(request(env, '/results/seasons', schema, { ttl: 60 }))
