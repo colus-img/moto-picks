@@ -3,6 +3,11 @@ nav
   a href="/admin/master" マスタデータ管理
   a href="/admin/pre-race" 事前データ・AI予想入稿
 section
+  h2 データ同期
+  p APIから日程・ライダー・過去結果を取り込みます（既存の手動設定は保持されます）。
+  button type="button" hx-post="/admin/sync/run" hx-target="#sync-result" hx-swap="innerHTML" 同期を実行
+  div id="sync-result"
+section
   h2 最近の操作履歴
   - if audits.length
     table

@@ -35,6 +35,12 @@ describe('admin views XSS', () => {
     expect(html).toContain('&lt;script&gt;')
   })
 
+  it('管理トップ: 同期ボタンがある', async () => {
+    const html = await render(adminPage, { audits: [] }, layout)
+    expect(html).toContain('hx-post="/admin/sync/run"')
+    expect(html).toContain('id="sync-result"')
+  })
+
   it('管理トップ: 監査ログの操作者がエスケープされる', async () => {
     const html = await render(adminPage, {
       audits: [{ createdAt: 1, action: evilScript, targetType: 'session', targetId: 's1', actorUserId: evilImg }],

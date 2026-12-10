@@ -20,6 +20,25 @@ app.get('/', async (c) => {
   return c.html(await render(adminPage, { audits }, layout))
 })
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[ch] ?? ch)
+}
+
+app.post('/sync/run', async (c) => {
+  const summary = await syncAll(c.env)
+  const session = c.get('session') as AuthSessionData | undefined
+  if (session?.userId) {
+    await recordAudit(c.env, session.userId, 'sync.run', 'sync', null, { steps: summary.length })
+  }
+  const failed = summary.filter((s) => s.failed > 0)
+  const message = failed.length === 0
+    ? `同期が完了しました（${summary.length}ステップ）`
+    : `同期に失敗しました: ${failed.map((s) => `${s.step}: ${s.error ?? 'error'}`).join(' / ')}`
+  return c.html(`<p>${escapeHtml(message)}</p>`)
+})
+
 app.post('/sync', async (c) => {
   const summary = await syncAll(c.env)
   const session = c.get('session') as AuthSessionData | undefined

@@ -3,6 +3,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 vi.mock('../lib/auth/admin.js', () => ({
   recordAudit: vi.fn(async () => undefined),
 }))
+vi.mock('../lib/sync/all.js', () => ({
+  syncAll: vi.fn(async () => [{ step: 'seasons', ok: 1, failed: 0 }]),
+}))
 
 import app from './admin.js'
 import type { Env } from '../index.js'
@@ -17,6 +20,14 @@ const env = {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })))
+})
+
+describe('POST /sync/run', () => {
+  it('同期結果のメッセージをHTMLで返す', async () => {
+    const res = await app.request('/sync/run', { method: 'POST' }, env)
+    expect(res.status).toBe(200)
+    expect(await res.text()).toContain('同期が完了しました')
+  })
 })
 
 describe('POST /sync', () => {
