@@ -4,12 +4,12 @@ compatibility_date = "2026-11-30"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "motogp-pick-local"
-database_id = "local"
+database_name = "moto-picks-prod"
+database_id = "6abe7866-17cb-4014-8a1d-485cdb089d45"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "local"
+id = "256942603db24ce3b93ca5eecabea673"
 
 [triggers]
 crons = ["0 3 * * *", "* * * * *"]
