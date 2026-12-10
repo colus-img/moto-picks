@@ -37,7 +37,7 @@ async function fetchJson(path: string): Promise<unknown> {
       lastError = e
     }
   }
-  throw new MotoGPApiError(`fetch failed: ${path}`, lastError)
+  throw new MotoGPApiError(`fetch failed: ${path} (${String(lastError)})`, lastError)
 }
 
 export async function request<T>(

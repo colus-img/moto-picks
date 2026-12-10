@@ -50,6 +50,12 @@ describe('request', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it('fetch失敗時は原因をエラーメッセージに含める', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network down') }))
+    await expect(request(env, '/results/seasons', schema, { ttl: 60 }))
+      .rejects.toThrow(/network down/)
+  })
+
   it('500 の後リトライして 200 の JSON を返す', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response('[]', { status: 500 }))
