@@ -12,6 +12,8 @@
     "verify": "npm run typecheck && npm test && npm run build && node scripts/build-checks.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply moto-picks-prod --local",
+    "bridge:seed": "node scripts/bridge.mjs seed",
+    "bridge:live": "node scripts/bridge.mjs live",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
