@@ -80,7 +80,7 @@ export async function request<T>(
         throw new MotoGPApiError(`schema mismatch (cached): ${path}`, e)
       }
     }
-    throw new MotoGPApiError('circuit breaker open and no cached data')
+    throw new MotoGPApiError(`circuit breaker open and no cached data: ${path}`)
   }
 
   try {

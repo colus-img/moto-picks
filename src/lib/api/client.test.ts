@@ -39,7 +39,7 @@ describe('request', () => {
     const get = vi.fn(async (key: string) =>
       key === `motogp:circuit-breaker`
         ? JSON.stringify({ failures: 3, until: Date.now() + 60000 })
-        : JSON.stringify([{ id: 1 }]),
+        : null,
     )
     const localEnv = { CACHE: { get, put: vi.fn(async () => {}) } } as unknown as Env
     const fetchMock = vi.fn()
@@ -47,6 +47,7 @@ describe('request', () => {
     const promise = request(localEnv, path, schema, { ttl: 60 })
     await expect(promise).rejects.toBeInstanceOf(MotoGPApiError)
     await expect(promise).rejects.not.toBeInstanceOf(z.ZodError)
+    await expect(promise).rejects.toThrow(/\/results\/seasons/)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
