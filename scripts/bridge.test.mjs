@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { cacheKey, kvUrl, normalizeEventName, pickNextEvent } from './bridge.mjs'
+import { cacheKey, kvUrl, normalizeEventName, pickNextEvent, SEED_TTL } from './bridge.mjs'
 
 describe('bridge helpers', () => {
+  it('初期投入のTTLは同期作業ができる長さ', () => {
+    expect(SEED_TTL).toBeGreaterThan(3600)
+  })
+
   it('cache key は motogp: プレフィックスを付ける', () => {
     expect(cacheKey('/results/seasons')).toBe('motogp:/results/seasons')
   })

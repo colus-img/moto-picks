@@ -4,6 +4,8 @@ import { join } from 'node:path'
 
 const API_BASE = 'https://api.motogp.pulselive.com/motogp/v1'
 const CF_BASE = 'https://api.cloudflare.com/client/v4/accounts'
+export const SEED_TTL = 21600
+
 const HEADERS = {
   Accept: 'application/json',
   'Accept-Language': 'en-US,en;q=0.9',
@@ -70,7 +72,7 @@ async function cache(config, path, ttl) {
 const delay = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function seed(config) {
-  const seasons = await cache(config, '/results/seasons', 6 * 3600)
+  const seasons = await cache(config, '/results/seasons', SEED_TTL)
   const currentYear = new Date().getUTCFullYear()
   const current = seasons.find((s) => s.year === currentYear) ?? seasons[0]
   if (!current) throw new Error('no current season')
@@ -80,8 +82,8 @@ async function seed(config) {
   for (const year of years) {
     const season = seasons.find((s) => s.year === year)
     if (!season) continue
-    const categories = await cache(config, `/results/categories?seasonUuid=${encodeURIComponent(season.id)}`, 6 * 3600)
-    const events = (await cache(config, `/results/events?seasonUuid=${encodeURIComponent(season.id)}`, 6 * 3600)).map(withDateStart)
+    const categories = await cache(config, `/results/categories?seasonUuid=${encodeURIComponent(season.id)}`, SEED_TTL)
+    const events = (await cache(config, `/results/events?seasonUuid=${encodeURIComponent(season.id)}`, SEED_TTL)).map(withDateStart)
     const category = categories.find((c) => String(c.name ?? '').toLowerCase().includes('motogp')) ?? categories[0]
     data.set(year, { season, categories, events, category })
     await delay(200)
@@ -91,18 +93,18 @@ async function seed(config) {
   const nextEvent = pickNextEvent(currentData.events)
   if (!nextEvent) throw new Error('no next event')
 
-  await cache(config, '/riders', 6 * 3600)
-  const yearCategories = await cache(config, `/categories?seasonYear=${current.year}`, 6 * 3600)
+  await cache(config, '/riders', SEED_TTL)
+  const yearCategories = await cache(config, `/categories?seasonYear=${current.year}`, SEED_TTL)
   const yearCategory = yearCategories.find((c) => String(c.name ?? '').toLowerCase().includes('motogp')) ?? yearCategories[0]
   if (yearCategory) {
-    await cache(config, `/teams?categoryUuid=${encodeURIComponent(yearCategory.id)}&seasonYear=${current.year}`, 6 * 3600)
+    await cache(config, `/teams?categoryUuid=${encodeURIComponent(yearCategory.id)}&seasonYear=${current.year}`, SEED_TTL)
   }
 
   const currentSessions = []
   for (const event of currentData.events) {
     if (event.test === true) continue
     const sessions = await cache(config,
-      `/results/sessions?eventUuid=${encodeURIComponent(event.id)}&categoryUuid=${encodeURIComponent(currentData.category.id)}`, 3600)
+      `/results/sessions?eventUuid=${encodeURIComponent(event.id)}&categoryUuid=${encodeURIComponent(currentData.category.id)}`, SEED_TTL)
     currentSessions.push(...sessions.map((s) => ({ session: s, year: current.year })))
     await delay(200)
   }
@@ -114,7 +116,7 @@ async function seed(config) {
       item.events.find((e) => normalizeEventName(e.name).includes(target.split(' ')[0]))
     if (!matched || matched.test === true || !item.category) continue
     const sessions = await cache(config,
-      `/results/sessions?eventUuid=${encodeURIComponent(matched.id)}&categoryUuid=${encodeURIComponent(item.category.id)}`, 3600)
+      `/results/sessions?eventUuid=${encodeURIComponent(matched.id)}&categoryUuid=${encodeURIComponent(item.category.id)}`, SEED_TTL)
     currentSessions.push(...sessions.map((s) => ({ session: s, year })))
     await delay(200)
   }
@@ -122,7 +124,7 @@ async function seed(config) {
   for (const { session, year } of currentSessions) {
     try {
       await cache(config,
-        `/results/session/${encodeURIComponent(session.id)}/classification?seasonYear=${year}&test=false`, 60)
+        `/results/session/${encodeURIComponent(session.id)}/classification?seasonYear=${year}&test=false`, SEED_TTL)
     } catch (e) {
       console.log(`skip classification ${session.id}: ${String(e).slice(0, 120)}`)
     }
