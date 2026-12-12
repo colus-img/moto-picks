@@ -100,6 +100,7 @@ async function seed(config) {
 
   const currentSessions = []
   for (const event of currentData.events) {
+    if (event.test === true) continue
     const sessions = await cache(config,
       `/results/sessions?eventUuid=${encodeURIComponent(event.id)}&categoryUuid=${encodeURIComponent(currentData.category.id)}`, 3600)
     currentSessions.push(...sessions.map((s) => ({ session: s, year: current.year })))
@@ -111,7 +112,7 @@ async function seed(config) {
     const target = normalizeEventName(nextEvent.name)
     const matched = item.events.find((e) => normalizeEventName(e.name) === target) ??
       item.events.find((e) => normalizeEventName(e.name).includes(target.split(' ')[0]))
-    if (!matched || !item.category) continue
+    if (!matched || matched.test === true || !item.category) continue
     const sessions = await cache(config,
       `/results/sessions?eventUuid=${encodeURIComponent(matched.id)}&categoryUuid=${encodeURIComponent(item.category.id)}`, 3600)
     currentSessions.push(...sessions.map((s) => ({ session: s, year })))
@@ -119,8 +120,12 @@ async function seed(config) {
   }
 
   for (const { session, year } of currentSessions) {
-    await cache(config,
-      `/results/session/${encodeURIComponent(session.id)}/classification?seasonYear=${year}&test=false`, 60)
+    try {
+      await cache(config,
+        `/results/session/${encodeURIComponent(session.id)}/classification?seasonYear=${year}&test=false`, 60)
+    } catch (e) {
+      console.log(`skip classification ${session.id}: ${String(e).slice(0, 120)}`)
+    }
     await delay(200)
   }
   console.log('seed done — open /admin and press the sync button')
