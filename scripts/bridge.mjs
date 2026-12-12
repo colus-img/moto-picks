@@ -16,6 +16,8 @@ export const kvUrl = (accountId, namespaceId, path, ttl) =>
   `${CF_BASE}/${encodeURIComponent(accountId)}/storage/kv/namespaces/${encodeURIComponent(namespaceId)}` +
   `/values/${encodeURIComponent(cacheKey(path))}?expiration_ttl=${ttl}`
 
+const withDateStart = (event) => ({ ...event, dateStart: event.dateStart ?? event.date_start })
+
 export function normalizeEventName(name) {
   return String(name ?? '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
@@ -79,7 +81,7 @@ async function seed(config) {
     const season = seasons.find((s) => s.year === year)
     if (!season) continue
     const categories = await cache(config, `/results/categories?seasonUuid=${encodeURIComponent(season.id)}`, 6 * 3600)
-    const events = await cache(config, `/results/events?seasonUuid=${encodeURIComponent(season.id)}`, 6 * 3600)
+    const events = (await cache(config, `/results/events?seasonUuid=${encodeURIComponent(season.id)}`, 6 * 3600)).map(withDateStart)
     const category = categories.find((c) => String(c.name ?? '').toLowerCase().includes('motogp')) ?? categories[0]
     data.set(year, { season, categories, events, category })
     await delay(200)

@@ -1,11 +1,11 @@
-type SessionLike = { shortname?: string; type?: string }
+type SessionLike = { shortname?: string; type?: string; number?: number | null }
 type RiderLike = { id: string; name: string; number?: number }
 
 export function normalizeSessionKind(session: SessionLike): 'sprint' | 'race' | 'other' {
   const s = (session.shortname ?? '').toLowerCase()
   const t = (session.type ?? '').toLowerCase()
-  if (s.includes('sprint')) return 'sprint'
-  if (s.includes('race') || t === 'race') return 'race'
+  if (s.includes('sprint') || t === 'spr' || t.includes('sprint')) return 'sprint'
+  if (s.includes('race') || t === 'rac' || t.includes('race')) return 'race'
   return 'other'
 }
 

@@ -5,14 +5,22 @@ export const eventSchema = z.object({
   id: z.string(),
   name: z.string(),
   dateStart: z.string().optional(),
-}).passthrough()
+  date_start: z.string().optional(),
+}).passthrough().transform((e) => ({ ...e, dateStart: e.dateStart ?? e.date_start }))
 export const categorySchema = z.object({ id: z.string(), name: z.string() }).passthrough()
 export const sessionSchema = z.object({
   id: z.string(),
   type: z.string().optional(),
+  number: z.number().nullable().optional(),
   shortname: z.string().optional(),
   dateStart: z.string().optional(),
-}).passthrough()
+  date_start: z.string().optional(),
+  date: z.string().optional(),
+}).passthrough().transform((s) => ({
+  ...s,
+  dateStart: s.dateStart ?? s.date_start ?? s.date,
+  shortname: s.shortname ?? (s.type === 'FP' && s.number != null ? `FP${s.number}` : s.type),
+}))
 export const classificationItemSchema = z.object({
   position: z.number(),
   rider: z.object({ id: z.string(), name: z.string(), number: z.number().optional() }).passthrough(),

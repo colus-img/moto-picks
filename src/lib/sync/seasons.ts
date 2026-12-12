@@ -8,14 +8,15 @@ import { calculateDeadline } from './schedule.js'
 import type { SyncSummary } from './types.js'
 import type { SyncTargets } from './targets.js'
 
-type SessionLike = { id?: string; shortname?: string; type?: string; dateStart?: string }
+type SessionLike = { id?: string; shortname?: string; type?: string; number?: number | null; dateStart?: string }
 
 export function fp1Start(sessions: readonly SessionLike[]): string | undefined {
   const fp1 = sessions.find((s) => {
     const name = (s.shortname ?? '').toLowerCase()
     const type = (s.type ?? '').toLowerCase()
     return name.includes('fp1') || name.includes('practice 1') ||
-      type.includes('fp1') || type.includes('practice 1')
+      type.includes('fp1') || type.includes('practice 1') ||
+      (type === 'fp' && s.number === 1)
   })
   return fp1?.dateStart
 }
