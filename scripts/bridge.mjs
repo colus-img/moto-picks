@@ -92,8 +92,11 @@ async function seed(config) {
   if (!nextEvent) throw new Error('no next event')
 
   await cache(config, '/riders', 6 * 3600)
-  await cache(config, `/teams?categoryUuid=${encodeURIComponent(currentData.category.id)}&seasonYear=${current.year}`, 6 * 3600)
-  await cache(config, `/event/${encodeURIComponent(nextEvent.id)}/entry?categoryUuid=${encodeURIComponent(currentData.category.id)}`, 60)
+  const yearCategories = await cache(config, `/categories?seasonYear=${current.year}`, 6 * 3600)
+  const yearCategory = yearCategories.find((c) => String(c.name ?? '').toLowerCase().includes('motogp')) ?? yearCategories[0]
+  if (yearCategory) {
+    await cache(config, `/teams?categoryUuid=${encodeURIComponent(yearCategory.id)}&seasonYear=${current.year}`, 6 * 3600)
+  }
 
   const currentSessions = []
   for (const event of currentData.events) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventArraySchema, sessionArraySchema } from './schemas.js'
+import { eventArraySchema, sessionArraySchema, riderArraySchema } from './schemas.js'
 import { normalizeSessionKind } from './normalize.js'
 import { fp1Start } from '../sync/seasons.js'
 
@@ -19,6 +19,11 @@ describe('upstream API field drift', () => {
       '2026-05-01T10:00:00Z', '2026-05-01T15:00:00Z', '2026-05-03T13:00:00Z',
     ])
     expect(parsed.map((s) => s.shortname)).toEqual(['FP1', 'SPR', 'RAC'])
+  })
+
+  it('riders の name と surname をフルネームにする', () => {
+    const parsed = riderArraySchema.parse([{ id: 'r1', name: 'Marco', surname: 'Bezzecchi' }])
+    expect(parsed[0].name).toBe('Marco Bezzecchi')
   })
 
   it('SPR / RAC をスプリント／決勝と判定する', () => {

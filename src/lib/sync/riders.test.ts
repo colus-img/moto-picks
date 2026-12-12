@@ -16,19 +16,18 @@ const mocks = vi.hoisted(() => {
     upserted,
     existing,
     getDb: vi.fn(() => db),
-    getEntry: vi.fn(async () => [
+    getRiders: vi.fn(async () => [
       { id: 'r1', name: ' Rider One ', number: 1 },
       { id: 'r2', name: 'Rider Two', number: 2 },
     ]),
-    getTeams: vi.fn(async () => [{ id: 't1', name: 'Team One' }]),
+    getTeamsByYear: vi.fn(async () => [{ id: 't1', name: 'Team One' }]),
   }
 })
 
 vi.mock('../../../db/client.js', () => ({ getDb: mocks.getDb }))
 vi.mock('../api/broadcast.js', () => ({
-  getRiders: vi.fn(),
-  getEntry: mocks.getEntry,
-  getTeams: mocks.getTeams,
+  getRiders: mocks.getRiders,
+  getTeamsByYear: mocks.getTeamsByYear,
 }))
 
 import { syncRiders } from './riders.js'

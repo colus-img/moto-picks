@@ -1,7 +1,7 @@
 import type { Env } from '../../index.js'
 import { getDb } from '../../../db/client.js'
 import { riders, teams } from '../../../db/schema.js'
-import { getRiders, getTeams, getEntry } from '../api/broadcast.js'
+import { getRiders, getTeamsByYear } from '../api/broadcast.js'
 import { normalizeRider } from '../api/normalize.js'
 import { eq } from 'drizzle-orm'
 import type { SyncSummary } from './types.js'
@@ -10,7 +10,7 @@ export async function syncRiders(env: Env, eventId: string, categoryId: string, 
   const db = getDb(env)
   const summary: SyncSummary = []
   try {
-    const list = await getEntry(env, eventId, categoryId)
+    const list = await getRiders(env)
     let ok = 0
     for (const raw of list) {
       const r = normalizeRider(raw)
@@ -25,7 +25,7 @@ export async function syncRiders(env: Env, eventId: string, categoryId: string, 
     summary.push({ step: 'riders', ok: 0, failed: 1, error: String(e) })
   }
   try {
-    const list = await getTeams(env, categoryId, seasonYear)
+    const list = await getTeamsByYear(env, seasonYear)
     for (const t of list) {
       await db.insert(teams).values({ id: t.id, name: t.name })
         .onConflictDoUpdate({ target: teams.id, set: { name: t.name } })

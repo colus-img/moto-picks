@@ -29,8 +29,12 @@ export const classificationItemSchema = z.object({
 export const riderSchema = z.object({
   id: z.string(),
   name: z.string(),
+  surname: z.string().optional(),
   number: z.number().optional(),
-}).passthrough()
+}).passthrough().transform((r) => ({
+  ...r,
+  name: r.surname ? `${r.name} ${r.surname}`.trim() : r.name,
+}))
 export const teamSchema = z.object({ id: z.string(), name: z.string() }).passthrough()
 
 export const seasonArraySchema = z.array(seasonSchema)
