@@ -5,7 +5,7 @@ nav
 section
   h2 データ同期
   p APIから日程・ライダー・過去結果を取り込みます（既存の手動設定は保持されます）。
-  button type="button" hx-post="/admin/sync/run" hx-target="#sync-result" hx-swap="innerHTML" 同期を実行
+  button type="button" hx-post="/admin/sync/run" hx-target="#sync-result" hx-swap="innerHTML" hx-on::before-request="this.disabled=true; this.textContent='同期中...'" hx-on::after-request="this.disabled=false; this.textContent='同期を実行'" 同期を実行
   div id="sync-result"
 section
   h2 最近の操作履歴

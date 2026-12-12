@@ -39,6 +39,7 @@ describe('admin views XSS', () => {
     const html = await render(adminPage, { audits: [] }, layout)
     expect(html).toContain('hx-post="/admin/sync/run"')
     expect(html).toContain('id="sync-result"')
+    expect(html).toContain('同期中...')
   })
 
   it('管理トップ: 監査ログの操作者がエスケープされる', async () => {

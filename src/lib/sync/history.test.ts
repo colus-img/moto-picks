@@ -112,6 +112,15 @@ describe('syncHistory', () => {
     expect(put).toHaveBeenCalledWith('motogp:history:2025', expect.any(String))
   })
 
+  it('失敗時にエラー詳細をサマリに含める', async () => {
+    const get = vi.fn(async () => null)
+    const put = vi.fn(async () => undefined)
+    const env = { CACHE: { get, put }, DB: {} } as unknown as Env
+    vi.mocked(getClassification).mockRejectedValueOnce(new Error('upstream 403'))
+    const summary = await syncHistory(env, targets)
+    expect(summary[0].error).toContain('upstream 403')
+  })
+
   it('保存結果が無い年は KV フラグを立てず失敗扱いにする', async () => {
     const get = vi.fn(async () => null)
     const put = vi.fn(async () => undefined)

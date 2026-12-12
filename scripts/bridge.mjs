@@ -20,6 +20,21 @@ export const kvUrl = (accountId, namespaceId, path, ttl) =>
 
 const withDateStart = (event) => ({ ...event, dateStart: event.dateStart ?? event.date_start })
 
+const GENERIC_TOKENS = new Set(['grand', 'prix', 'gp', 'of', 'the', 'and'])
+const significantTokens = (name) => normalizeEventName(name).split(' ').filter((t) => t.length > 2 && !GENERIC_TOKENS.has(t))
+
+export function matchPastEvent(candidateEvents, targetName) {
+  const target = normalizeEventName(targetName)
+  const exact = candidateEvents.find((e) => normalizeEventName(e.name) === target)
+  if (exact) return exact
+  const tokens = significantTokens(target)
+  if (tokens.length === 0) return undefined
+  return candidateEvents.find((e) => {
+    const name = significantTokens(e.name)
+    return tokens.some((t) => name.includes(t))
+  })
+}
+
 export function normalizeEventName(name) {
   return String(name ?? '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim()
 }
@@ -111,9 +126,7 @@ async function seed(config) {
 
   for (const [year, item] of data) {
     if (year === current.year) continue
-    const target = normalizeEventName(nextEvent.name)
-    const matched = item.events.find((e) => normalizeEventName(e.name) === target) ??
-      item.events.find((e) => normalizeEventName(e.name).includes(target.split(' ')[0]))
+    const matched = matchPastEvent(item.events, nextEvent.name)
     if (!matched || matched.test === true || !item.category) continue
     const sessions = await cache(config,
       `/results/sessions?eventUuid=${encodeURIComponent(matched.id)}&categoryUuid=${encodeURIComponent(item.category.id)}`, SEED_TTL)

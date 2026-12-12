@@ -35,6 +35,7 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
   const db = getDb(env)
   let ok = 0
   let failed = 0
+  let lastError: string | undefined
 
   for (const year of targets.past) {
     const flag = `motogp:history:${year.year}`
@@ -94,9 +95,10 @@ export async function syncHistory(env: Env, targets: SyncTargets): Promise<SyncS
       }
       if (ok === savedBefore) failed++
       else await env.CACHE.put(flag, new Date().toISOString())
-    } catch {
+    } catch (e) {
       failed++
+      lastError = String(e)
     }
   }
-  return [{ step: 'history', ok, failed }]
+  return [{ step: 'history', ok, failed, ...(lastError ? { error: lastError } : {}) }]
 }
